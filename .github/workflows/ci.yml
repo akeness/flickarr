@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Web UI
+        working-directory: web
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Test & Build Go Binary
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go mod tidy
+          go test -v ./...
+          go build -trimpath -ldflags="-s -w" -o flickarr ./cmd/flickarr

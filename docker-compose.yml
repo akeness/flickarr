@@ -1,0 +1,19 @@
+services:
+  flickarr:
+    image: ghcr.io/akeness/flickarr:latest
+    build: .
+    container_name: flickarr
+    restart: unless-stopped
+    ports:
+      - "8686:8686"
+    environment:
+      - TZ=Asia/Manila
+      - FLICKARR_PORT=8686
+      - FLICKARR_DATA_DIR=/config
+      - FLICKARR_FLICKLEDGER_URL=https://flickledger.com
+      # Optional: add your own TMDB API key for extended search/metadata
+      # - FLICKARR_TMDB_API_KEY=your_tmdb_key
+    volumes:
+      - ./config:/config
+      # Mount your unified media + downloads folder for instant atomic hardlinks
+      - ./media:/media

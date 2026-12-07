@@ -1,0 +1,21 @@
+# Binaries & build outputs
+flickarr
+flickarr.exe
+bin/
+dist/
+web/dist/
+web/node_modules/
+
+# Local data & environment
+data/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
