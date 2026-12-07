@@ -6,6 +6,7 @@ import {
 import { apiFetch } from './api.js';
 
 const SHELF_TEMPLATES = [
+  { slug: 'animated-movies', name: 'Animated Films (Pixar/Disney)', mediaType: 'movie', originCountries: '', originalLanguage: '', genres: 'Animation', rootPath: '/media/animated-movies', qualityProfile: 'balanced-1080p', downloadCategory: 'flickarr-animated', priority: 18 },
   { slug: 'korean-movies', name: 'Korean Cinema', mediaType: 'movie', originCountries: 'KR', originalLanguage: 'ko', genres: '', rootPath: '/media/korean-movies', qualityProfile: 'balanced-1080p', downloadCategory: 'flickarr-kr-movies', priority: 20 },
   { slug: 'kdrama', name: 'K-Drama', mediaType: 'tv', originCountries: 'KR', originalLanguage: 'ko', genres: '', rootPath: '/media/kdrama', qualityProfile: 'compact-hevc-av1', downloadCategory: 'flickarr-kdrama', priority: 22 },
   { slug: '4k-showcase', name: '4K Showcase', mediaType: 'movie', originCountries: '', originalLanguage: '', genres: 'Sci-Fi,Action', rootPath: '/media/movies-4k', qualityProfile: '4k-hdr-dv', downloadCategory: 'flickarr-4k', priority: 30 },

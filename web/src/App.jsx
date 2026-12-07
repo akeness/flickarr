@@ -282,6 +282,37 @@ export default function App() {
     return unsub;
   }, [loadCore, loadSettings]);
 
+  // Live Search (250ms debounced search-as-you-type in Discover!)
+  useEffect(() => {
+    if (tab !== 'discover') return;
+    const q = discQuery.trim();
+    if (!q) return;
+    const t = setTimeout(() => {
+      updateDiscoverFilter({ list: '', q });
+      fetchDiscover({ q, list: '' });
+    }, 260);
+    return () => clearTimeout(t);
+  }, [discQuery, tab]);
+
+  // Live Search (250ms debounced search-as-you-type in Ctrl+K modal!)
+  useEffect(() => {
+    if (!cmdOpen) return;
+    const q = cmdQuery.trim();
+    if (q.length < 2) {
+      if (!q) setCmdRes(null);
+      return;
+    }
+    const t = setTimeout(async () => {
+      setCmdBusy(true);
+      try {
+        const d = await apiFetch(`/api/smart-search?q=${encodeURIComponent(q)}`);
+        setCmdRes(d);
+      } catch {}
+      setCmdBusy(false);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [cmdQuery, cmdOpen]);
+
   // Load Discover whenever we enter /discover or facets change
   useEffect(() => {
     if (tab === 'discover') {
@@ -622,11 +653,11 @@ export default function App() {
                 <form className="bar" style={{ marginBottom: 0, flex: 1, minWidth: 240 }} onSubmit={(e) => { e.preventDefault(); updateDiscoverFilter({ list: '', q: discQuery }); fetchDiscover({ q: discQuery, list: '' }); }}>
                   <input
                     className="in grow"
-                    placeholder='Smart search: "korean thriller 2022+ 8.0+", "anime 2024", "tt6751668", or title...'
+                    placeholder='Live search as you type: "Toy Story", "Naruto", "korean thriller 2022+ 8.0+", "tt6751668"...'
                     value={discQuery}
                     onChange={(e) => setDiscQuery(e.target.value)}
                   />
-                  <button className="btn" type="submit"><Sparkles size={13} /> Smart Search</button>
+                  <button className="btn" type="submit"><Sparkles size={13} /> Search</button>
                   {discQuery && (
                     <button className="btn o" type="button" onClick={() => { updateDiscoverFilter({ q: '', list: 'trending-movies' }); }}><X size={13} /></button>
                   )}

@@ -16,7 +16,7 @@ import (
 	"github.com/akeness/flickarr/internal/metadata"
 )
 
-var Version = "0.2.0"
+var Version = "0.2.1"
 
 func main() {
 	cfg := config.Load(Version)
