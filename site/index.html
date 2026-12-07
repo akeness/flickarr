@@ -28,12 +28,11 @@
 
     header{border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(180%) blur(8px);z-index:10}
     header .w{display:flex;align-items:center;gap:12px;height:56px;position:relative}
-    .logo{font-weight:650;font-size:17px;color:var(--fg);letter-spacing:-.025em;display:flex;align-items:center;gap:9px;min-height:44px;white-space:nowrap}
+    .logo{font-weight:750;font-size:19px;color:var(--fg);letter-spacing:-.035em;display:flex;align-items:center;min-height:44px;white-space:nowrap}
     .logo:hover{text-decoration:none}
-    .bm-mark{width:30px;height:30px;border-radius:6px;display:inline-grid;place-items:center;background:var(--fg);color:var(--bg);font:800 12px/1 var(--mono);letter-spacing:-.04em;flex:none}
-    .bm-mark i{color:var(--acc);font-style:normal}
-    .bm-w{font-weight:500;font-size:17px;letter-spacing:-.025em;line-height:1}
-    .bm-w b{font-weight:780;letter-spacing:-.035em}
+    .bm-w{font-weight:750;font-size:19px;letter-spacing:-.035em;line-height:1}
+    .bm-w b{font-weight:850;color:var(--acc)}
+    .bm-dot{display:inline-block;width:5px;height:5px;border-radius:1px;background:var(--acc);margin-left:2px;vertical-align:baseline}
     .tl{font:13px/1 var(--mono);color:var(--mut);letter-spacing:.02em;white-space:nowrap}
     @media(max-width:940px){.tl{display:none}}
     nav{margin-left:auto;display:flex;gap:3px;align-items:center}
@@ -137,8 +136,7 @@
   <header>
     <div class="w">
       <a class="logo" href="/">
-        <span class="bm-mark" aria-hidden="true">FA<i>.</i></span>
-        <span class="bm-w">Flick<b>Arr</b></span>
+        <span class="bm-w">Flick<b>Arr</b><i class="bm-dot" aria-hidden="true"></i></span>
       </a>
       <span class="tl">v0.1 · open-source</span>
       <nav aria-label="Primary">
@@ -162,9 +160,9 @@
           <h1>One binary for movies, TV, requests &amp; quality scoring.</h1>
           <p class="lead">FlickArr collapses the sprawling Radarr, Sonarr, and Overseerr stack into a single 28.2 MB container using ~6.5 MB RAM — with explainable TRaSH-inspired presets and native discovery from <a href="https://flickledger.com/">FlickLedger</a>.</p>
           <div class="cta">
-            <a class="btn" href="#quickstart">Deploy with Docker</a>
-            <a class="btn o" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">Source on GitHub ↗</a>
-            <a class="btn o" href="#parser">Try Release Scorer</a>
+            <a class="btn" href="https://demo.flickarr.com/" target="_blank" rel="noopener">Open Live Demo ↗</a>
+            <a class="btn o" href="#quickstart">Deploy with Docker</a>
+            <a class="btn o" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub ↗</a>
           </div>
           <p class="prom">Zero external database. Zero hardcoded trackers. Plug in your own Torznab/Prowlarr indexers, qBittorrent/SABnzbd, and Jellyfin/Plex/Emby.</p>
         </div>
