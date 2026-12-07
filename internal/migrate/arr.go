@@ -35,6 +35,15 @@ type Summary struct {
 }
 
 func RunArrMigration(store *db.Store, req Request) (Summary, error) {
+	return RunArrMigrationWithProgress(store, req, nil)
+}
+
+func RunArrMigrationWithProgress(store *db.Store, req Request, onProgress func(stage string, done, total int, detail string)) (Summary, error) {
+	report := func(stage string, done, total int, detail string) {
+		if onProgress != nil {
+			onProgress(stage, done, total, detail)
+		}
+	}
 	kind := strings.ToLower(strings.TrimSpace(req.Kind))
 	if kind != "radarr" && kind != "sonarr" {
 		return Summary{}, fmt.Errorf("kind must be radarr or sonarr")
@@ -90,6 +99,7 @@ func RunArrMigration(store *db.Store, req Request) (Summary, error) {
 	sum := Summary{Kind: kind, DryRun: req.DryRun, SampleTitles: []string{}}
 
 	// Read app status
+	report("Connecting to "+strings.Title(kind), 0, 0, base)
 	var sysStatus struct {
 		Version string `json:"version"`
 		AppName string `json:"appName"`
@@ -155,10 +165,12 @@ func RunArrMigration(store *db.Store, req Request) (Summary, error) {
 				} `json:"tmdb"`
 			} `json:"ratings"`
 		}
+		report("Fetching movies from Radarr", 0, 0, base)
 		if err := get("/api/v3/movie", &movies); err != nil {
 			return sum, err
 		}
 		sum.TotalFound = len(movies)
+		toImport := make([]db.LibraryItem, 0, len(movies))
 		for _, m := range movies {
 			if m.TMDBID <= 0 || m.Title == "" {
 				continue
@@ -195,7 +207,7 @@ func RunArrMigration(store *db.Store, req Request) (Summary, error) {
 			}
 			shelf := store.MatchShelf("movie", nil, "", m.Genres)
 			if !req.DryRun {
-				_, err := store.UpsertLibraryItem(db.LibraryItem{
+				toImport = append(toImport, db.LibraryItem{
 					MediaType:      "movie",
 					TMDBID:         m.TMDBID,
 					IMDbID:         m.IMDbID,
@@ -214,9 +226,15 @@ func RunArrMigration(store *db.Store, req Request) (Summary, error) {
 					FileQuality:    fileQual,
 					FileSizeBytes:  fileSize,
 				})
-				if err == nil {
-					sum.Imported++
-				}
+			}
+		}
+		if !req.DryRun && len(toImport) > 0 {
+			n, err := store.BulkUpsertLibraryItems(toImport, func(done, total int, cur string) {
+				report("Importing Radarr movies", done, total, cur)
+			})
+			sum.Imported = n
+			if err != nil {
+				return sum, err
 			}
 		}
 	} else {
@@ -244,10 +262,12 @@ func RunArrMigration(store *db.Store, req Request) (Summary, error) {
 				SizeOnDisk       int64 `json:"sizeOnDisk"`
 			} `json:"statistics"`
 		}
+		report("Fetching series from Sonarr", 0, 0, base)
 		if err := get("/api/v3/series", &series); err != nil {
 			return sum, err
 		}
 		sum.TotalFound = len(series)
+		toImport := make([]db.LibraryItem, 0, len(series))
 		for _, s := range series {
 			id := s.TMDBID
 			if id <= 0 {
@@ -284,7 +304,7 @@ func RunArrMigration(store *db.Store, req Request) (Summary, error) {
 				shelfSlug = store.MatchShelf("tv", nil, "", s.Genres).Slug
 			}
 			if !req.DryRun {
-				_, err := store.UpsertLibraryItem(db.LibraryItem{
+				toImport = append(toImport, db.LibraryItem{
 					MediaType:      "tv",
 					TMDBID:         id,
 					IMDbID:         s.IMDbID,
@@ -302,9 +322,15 @@ func RunArrMigration(store *db.Store, req Request) (Summary, error) {
 					FilePath:       s.Path,
 					FileSizeBytes:  s.Statistics.SizeOnDisk,
 				})
-				if err == nil {
-					sum.Imported++
-				}
+			}
+		}
+		if !req.DryRun && len(toImport) > 0 {
+			n, err := store.BulkUpsertLibraryItems(toImport, func(done, total int, cur string) {
+				report("Importing Sonarr series", done, total, cur)
+			})
+			sum.Imported = n
+			if err != nil {
+				return sum, err
 			}
 		}
 	}

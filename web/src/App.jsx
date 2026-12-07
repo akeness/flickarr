@@ -80,6 +80,15 @@ function buildURL(tab, settingsSub, params = {}) {
   return qs ? `${base}?${qs}` : base;
 }
 
+function fmtEta(sec) {
+  if (sec === undefined || sec === null || sec < 0) return '';
+  if (sec === 0) return 'Done';
+  if (sec < 60) return `~${sec}s left`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `~${m}m ${s}s left`;
+}
+
 export default function App() {
   const initial = parseRoute();
   const [tab, setTabState] = useState(initial.tab);
@@ -87,6 +96,8 @@ export default function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState('');
+  const [jobProg, setJobProg] = useState(null);
+  const jobClearTimer = useRef(null);
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [dash, setDash] = useState(null);
@@ -306,8 +317,20 @@ export default function App() {
     loadCore();
     loadSettings();
     const unsub = subscribeEvents((ev) => {
-      if (ev.type === 'connected') setLiveConnected(true);
-      else loadCore();
+      if (ev.type === 'connected') {
+        setLiveConnected(true);
+      } else if (ev.type === 'job_progress' && ev.payload) {
+        if (jobClearTimer.current) {
+          clearTimeout(jobClearTimer.current);
+          jobClearTimer.current = null;
+        }
+        setJobProg(ev.payload);
+        if (ev.payload.finished) {
+          jobClearTimer.current = setTimeout(() => setJobProg(null), 900);
+        }
+      } else {
+        loadCore();
+      }
     });
     return unsub;
   }, [loadCore, loadSettings]);
@@ -608,7 +631,18 @@ export default function App() {
           </div>
         </div>
       </header>
-      {busy && <div className="top-prog" role="progressbar" aria-label={busy}><i /></div>}
+      {(busy || jobProg) && (
+        <div
+          className={`top-prog ${jobProg && jobProg.total > 0 ? 'det' : ''}`}
+          role="progressbar"
+          aria-label={jobProg?.label || busy}
+          aria-valuenow={jobProg && jobProg.total > 0 ? jobProg.percent : undefined}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <i style={jobProg && jobProg.total > 0 ? { width: `${jobProg.percent}%` } : undefined} />
+        </div>
+      )}
 
       <div className="mob-nav" role="tablist" aria-label="Mobile navigation">
         {navItems.map((n) => (
@@ -1167,6 +1201,7 @@ export default function App() {
               flash={flash}
               setBusy={setBusy}
               askConfirm={askConfirm}
+              jobProg={jobProg}
             />
           )}
         </div>
@@ -1471,7 +1506,34 @@ export default function App() {
         </div>
       )}
 
-      {busy && <div className="busy-pill" role="status"><span className="busy-dot" />{busy}</div>}
+      {(busy || jobProg) && (
+        <div className="busy-pill" role="status">
+          <div className="busy-row">
+            <span className="busy-lbl">
+              <span className="busy-dot" />
+              <span>{jobProg?.label || busy}</span>
+            </span>
+            {jobProg && jobProg.total > 0 && (
+              <span className="busy-eta">
+                {jobProg.percent}%{fmtEta(jobProg.etaSeconds) ? ` · ${fmtEta(jobProg.etaSeconds)}` : ''}
+              </span>
+            )}
+          </div>
+          {jobProg && jobProg.total > 0 ? (
+            <>
+              <div className="prog" style={{ marginTop: 0 }}>
+                <i style={{ width: `${jobProg.percent}%` }} />
+              </div>
+              <div className="busy-row" style={{ gap: 8 }}>
+                <span className="busy-sub">{jobProg.detail || 'Processing...'}</span>
+                <span className="busy-sub" style={{ flex: 'none' }}>{jobProg.done} / {jobProg.total}</span>
+              </div>
+            </>
+          ) : (
+            <div className="prog indet" style={{ marginTop: 0 }}><i /></div>
+          )}
+        </div>
+      )}
       {toast && (
         <div className="toast" role="status">
           <Check size={15} style={{ color: 'var(--acc)', flex: 'none' }} />

@@ -363,15 +363,20 @@ func (s *Server) handleLibraryClear(w http.ResponseWriter, r *http.Request) {
 		Shelf string `json:"shelf"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	removed, err := s.Store.ClearLibrary(body.Shelf)
-	if err != nil {
-		writeJSON(w, 500, map[string]any{"error": err.Error()})
-		return
-	}
 	scope := "all library items"
 	if body.Shelf != "" && body.Shelf != "all" {
 		scope = "shelf " + body.Shelf
 	}
+	prog := events.NewProgressTracker(s.Bus, "clear", "Clearing "+scope)
+	removed, err := s.Store.ClearLibraryWithProgress(body.Shelf, func(done, total int) {
+		prog.Update(done, total, fmt.Sprintf("Removed %d of %d titles", done, total))
+	})
+	if err != nil {
+		prog.Finish(0, 0, err.Error())
+		writeJSON(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	prog.Finish(int(removed), int(removed), fmt.Sprintf("Cleared %d tracked titles", removed))
 	s.Store.LogActivity("library", "Cleared "+scope, fmt.Sprintf("Removed %d tracked items from DB (disk files untouched)", removed))
 	s.Bus.Publish("library_updated", "Cleared library", map[string]any{"removed": removed})
 	writeJSON(w, 200, map[string]any{"ok": true, "removed": removed})
@@ -487,7 +492,12 @@ func (s *Server) handleSubtitleCleanLibrary(w http.ResponseWriter, r *http.Reque
 	for _, rf := range s.Store.ListRootFolders() {
 		roots = append(roots, rf.Path)
 	}
-	rep := subtitles.BatchCleanRoots(cfg, roots)
+	prog := events.NewProgressTracker(s.Bus, "subtitles", "Cleaning library subtitles")
+	prog.Update(0, 0, "Scanning root folders for .srt files...")
+	rep := subtitles.BatchCleanRootsWithProgress(cfg, roots, func(done, total int, detail string) {
+		prog.Update(done, total, detail)
+	})
+	prog.Finish(rep.FilesScanned, rep.FilesScanned, fmt.Sprintf("Cleaned %d of %d .srt files", rep.FilesCleaned, rep.FilesScanned))
 	s.Store.LogActivity("subtitles", "Library Subtitles Cleaned", fmt.Sprintf("Scanned %d .srt files · cleaned %d (%d cues removed) · pruned %d", rep.FilesScanned, rep.FilesCleaned, rep.CuesRemoved, rep.FilesPruned))
 	writeJSON(w, 200, map[string]any{"ok": true, "report": rep})
 }
@@ -683,14 +693,26 @@ func (s *Server) handleMigrateArr(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]any{"ok": false, "error": "apiKey is required on public demo instances"})
 		return
 	}
-	sum, err := migrate.RunArrMigration(s.Store, body)
+	label := "Importing " + strings.Title(strings.ToLower(body.Kind)) + " library"
+	if body.DryRun {
+		label = "Previewing " + strings.Title(strings.ToLower(body.Kind)) + " library"
+	}
+	prog := events.NewProgressTracker(s.Bus, "migrate", label)
+	sum, err := migrate.RunArrMigrationWithProgress(s.Store, body, func(stage string, done, total int, detail string) {
+		prog.SetLabel(stage)
+		prog.Update(done, total, detail)
+	})
 	if err != nil {
+		prog.Finish(0, 0, err.Error())
 		writeJSON(w, 400, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}
 	if !body.DryRun {
+		prog.Finish(sum.Imported, sum.TotalFound, fmt.Sprintf("Imported %d titles", sum.Imported))
 		s.Store.LogActivity("system", fmt.Sprintf("Migrated from %s", strings.Title(sum.Kind)), fmt.Sprintf("Imported %d titles (%d available, %d wanted) & %d root folders", sum.Imported, sum.AvailableCount, sum.WantedCount, sum.RootsImported))
 		s.Bus.Publish("library_updated", "Migrated "+sum.Kind, sum)
+	} else {
+		prog.Finish(sum.TotalFound, sum.TotalFound, fmt.Sprintf("Found %d titles", sum.TotalFound))
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "summary": sum})
 }
@@ -993,9 +1015,15 @@ func (s *Server) handleListAction(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 502, map[string]any{"error": err.Error()})
 			return
 		}
+		limit := len(items)
+		if limit > 25 {
+			limit = 25
+		}
+		prog := events.NewProgressTracker(s.Bus, "list_sync", "Syncing "+target.Name)
+		prog.Update(0, limit, "")
 		added := 0
 		for i, it := range items {
-			if i >= 25 {
+			if i >= limit {
 				break
 			}
 			_, err := s.Store.UpsertLibraryItem(db.LibraryItem{
@@ -1017,7 +1045,9 @@ func (s *Server) handleListAction(w http.ResponseWriter, r *http.Request) {
 			if err == nil {
 				added++
 			}
+			prog.Update(i+1, limit, it.Title)
 		}
+		prog.Finish(limit, limit, fmt.Sprintf("Synced %d titles", added))
 		s.Store.MarkSubscriptionSynced(target.ID, len(items))
 		s.Store.LogActivity("list_sync", target.Name, fmt.Sprintf("Synced %d titles (%d added/updated)", len(items), added))
 		s.Bus.Publish("list_synced", "Synced "+target.Name, map[string]any{"id": target.ID, "synced": added})

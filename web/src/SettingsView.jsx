@@ -79,9 +79,16 @@ const SUBTABS = [
   { id: 'system', label: 'System & Updates', Icon: Cpu },
 ];
 
+function fmtEtaShort(sec) {
+  if (sec === undefined || sec === null || sec < 0) return '';
+  if (sec === 0) return 'Done';
+  if (sec < 60) return `~${sec}s left`;
+  return `~${Math.floor(sec / 60)}m ${sec % 60}s left`;
+}
+
 export default function SettingsView({
   subtab, setSubtab, dash, profiles, shelves, indexers, clients, roots, servers,
-  reloadAll, flash, setBusy, askConfirm,
+  reloadAll, flash, setBusy, askConfirm, jobProg,
 }) {
   const activeSub = SUBTABS.some((s) => s.id === subtab) ? subtab : 'profiles';
 
@@ -875,7 +882,21 @@ export default function SettingsView({
               <div>
                 <button className="btn acc" type="submit" disabled={subBusy}><Save size={14} /> Save Subtitle Settings</button>
               </div>
-              {subBusy && <div className="prog indet"><i /></div>}
+              {subBusy && (
+                <div style={{ marginTop: 6 }}>
+                  {jobProg?.job === 'subtitles' && jobProg.total > 0 ? (
+                    <>
+                      <div className="bar" style={{ marginBottom: 4, justifyContent: 'space-between' }}>
+                        <span className="mmeta">{jobProg.label}: <strong>{jobProg.done} / {jobProg.total}</strong> ({jobProg.percent}%){fmtEtaShort(jobProg.etaSeconds) ? ` · ${fmtEtaShort(jobProg.etaSeconds)}` : ''}</span>
+                        <span className="mmeta">{jobProg.detail}</span>
+                      </div>
+                      <div className="prog"><i style={{ width: `${jobProg.percent}%` }} /></div>
+                    </>
+                  ) : (
+                    <div className="prog indet"><i /></div>
+                  )}
+                </div>
+              )}
             </form>
           </div>
 
@@ -1191,8 +1212,23 @@ export default function SettingsView({
             </div>
             {migBusy && (
               <div style={{ marginTop: 12 }}>
-                <div className="mmeta">Reading {mig.kind} library from {mig.url}...</div>
-                <div className="prog indet"><i /></div>
+                {jobProg?.job === 'migrate' && jobProg.total > 0 ? (
+                  <>
+                    <div className="bar" style={{ marginBottom: 4, justifyContent: 'space-between' }}>
+                      <span className="mmeta">
+                        {jobProg.label}: <strong>{jobProg.done} / {jobProg.total}</strong> ({jobProg.percent}%)
+                        {fmtEtaShort(jobProg.etaSeconds) ? ` · ${fmtEtaShort(jobProg.etaSeconds)}` : ''}
+                      </span>
+                      <span className="mmeta">{jobProg.detail}</span>
+                    </div>
+                    <div className="prog"><i style={{ width: `${jobProg.percent}%` }} /></div>
+                  </>
+                ) : (
+                  <>
+                    <div className="mmeta">{jobProg?.job === 'migrate' ? `${jobProg.label}${jobProg.detail ? ` (${jobProg.detail})` : ''}...` : `Reading ${mig.kind} library from ${mig.url}...`}</div>
+                    <div className="prog indet"><i /></div>
+                  </>
+                )}
               </div>
             )}
 

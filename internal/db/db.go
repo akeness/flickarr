@@ -493,18 +493,150 @@ func (s *Store) DeleteLibraryItem(id int64) error {
 }
 
 func (s *Store) ClearLibrary(shelfSlug string) (int64, error) {
-	var res sql.Result
-	var err error
+	return s.ClearLibraryWithProgress(shelfSlug, nil)
+}
+
+func (s *Store) ClearLibraryWithProgress(shelfSlug string, onProgress func(done, total int)) (int64, error) {
+	var total int
 	if shelfSlug != "" && shelfSlug != "all" {
-		res, err = s.DB.Exec(`DELETE FROM library_items WHERE shelf_slug = ?`, shelfSlug)
+		_ = s.DB.QueryRow(`SELECT COUNT(*) FROM library_items WHERE shelf_slug = ?`, shelfSlug).Scan(&total)
 	} else {
-		res, err = s.DB.Exec(`DELETE FROM library_items`)
+		_ = s.DB.QueryRow(`SELECT COUNT(*) FROM library_items`).Scan(&total)
 	}
-	if err != nil {
-		return 0, err
+	if onProgress != nil {
+		onProgress(0, total)
 	}
-	n, _ := res.RowsAffected()
-	return n, nil
+	if total == 0 {
+		return 0, nil
+	}
+	// Fast single shot for small libraries; chunked batches for large libraries so UI gets accurate progress & ETA.
+	if total <= 60 {
+		var res sql.Result
+		var err error
+		if shelfSlug != "" && shelfSlug != "all" {
+			res, err = s.DB.Exec(`DELETE FROM library_items WHERE shelf_slug = ?`, shelfSlug)
+		} else {
+			res, err = s.DB.Exec(`DELETE FROM library_items`)
+		}
+		if err != nil {
+			return 0, err
+		}
+		n, _ := res.RowsAffected()
+		if onProgress != nil {
+			onProgress(int(n), total)
+		}
+		return n, nil
+	}
+
+	const batchSize = 50
+	var deleted int64
+	for {
+		var res sql.Result
+		var err error
+		if shelfSlug != "" && shelfSlug != "all" {
+			res, err = s.DB.Exec(`DELETE FROM library_items WHERE id IN (SELECT id FROM library_items WHERE shelf_slug = ? LIMIT ?)`, shelfSlug, batchSize)
+		} else {
+			res, err = s.DB.Exec(`DELETE FROM library_items WHERE id IN (SELECT id FROM library_items LIMIT ?)`, batchSize)
+		}
+		if err != nil {
+			return deleted, err
+		}
+		n, _ := res.RowsAffected()
+		if n == 0 {
+			break
+		}
+		deleted += n
+		if onProgress != nil {
+			d := int(deleted)
+			if d > total {
+				d = total
+			}
+			onProgress(d, total)
+		}
+	}
+	return deleted, nil
+}
+
+// BulkUpsertLibraryItems inserts/updates many library items in chunked SQLite transactions,
+// making large Radarr/Sonarr imports dramatically faster while reporting exact per-batch progress.
+func (s *Store) BulkUpsertLibraryItems(items []LibraryItem, onProgress func(done, total int, current string)) (int, error) {
+	total := len(items)
+	if total == 0 {
+		return 0, nil
+	}
+	if onProgress != nil {
+		onProgress(0, total, items[0].Title)
+	}
+	const batchSize = 25
+	now := time.Now().UnixMilli()
+	imported := 0
+	const upsertSQL = `
+		INSERT INTO library_items (media_type, tmdb_id, imdb_id, title, year, poster_url, backdrop_url, overview, rating, status, monitored, quality_profile, shelf_slug, origin_country, genres, max_size_gb, root_folder, file_path, file_quality, file_size_bytes, release_date, added_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(media_type, tmdb_id) DO UPDATE SET
+			title = COALESCE(NULLIF(excluded.title, ''), library_items.title),
+			year = CASE WHEN excluded.year > 0 THEN excluded.year ELSE library_items.year END,
+			poster_url = COALESCE(NULLIF(excluded.poster_url, ''), library_items.poster_url),
+			overview = COALESCE(NULLIF(excluded.overview, ''), library_items.overview),
+			rating = CASE WHEN excluded.rating > 0 THEN excluded.rating ELSE library_items.rating END,
+			monitored = excluded.monitored,
+			quality_profile = excluded.quality_profile,
+			shelf_slug = COALESCE(NULLIF(excluded.shelf_slug, ''), library_items.shelf_slug),
+			origin_country = COALESCE(NULLIF(excluded.origin_country, ''), library_items.origin_country),
+			genres = COALESCE(NULLIF(excluded.genres, ''), library_items.genres),
+			max_size_gb = CASE WHEN excluded.max_size_gb > 0 THEN excluded.max_size_gb ELSE library_items.max_size_gb END,
+			root_folder = COALESCE(NULLIF(excluded.root_folder, ''), library_items.root_folder),
+			status = CASE WHEN library_items.file_path != '' THEN 'available' ELSE excluded.status END,
+			updated_at = excluded.updated_at
+	`
+	for start := 0; start < total; start += batchSize {
+		end := start + batchSize
+		if end > total {
+			end = total
+		}
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return imported, err
+		}
+		stmt, err := tx.Prepare(upsertSQL)
+		if err != nil {
+			_ = tx.Rollback()
+			return imported, err
+		}
+		lastTitle := ""
+		for _, it := range items[start:end] {
+			if it.MediaType != "tv" {
+				it.MediaType = "movie"
+			}
+			if it.QualityProfile == "" {
+				it.QualityProfile = "balanced-1080p"
+			}
+			if it.Status == "" {
+				it.Status = "wanted"
+			}
+			mon := 0
+			if it.Monitored {
+				mon = 1
+			}
+			if _, err := stmt.Exec(
+				it.MediaType, it.TMDBID, it.IMDbID, it.Title, it.Year, it.PosterURL, it.BackdropURL,
+				it.Overview, it.Rating, it.Status, mon, it.QualityProfile, it.ShelfSlug, it.OriginCountry,
+				it.Genres, it.MaxSizeGB, it.RootFolder, it.FilePath, it.FileQuality, it.FileSizeBytes,
+				it.ReleaseDate, now, now,
+			); err == nil {
+				imported++
+				lastTitle = it.Title
+			}
+		}
+		_ = stmt.Close()
+		if err := tx.Commit(); err != nil {
+			return imported, err
+		}
+		if onProgress != nil {
+			onProgress(end, total, lastTitle)
+		}
+	}
+	return imported, nil
 }
 
 func (s *Store) ToggleMonitored(id int64, monitored bool) error {

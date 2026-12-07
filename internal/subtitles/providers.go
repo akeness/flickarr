@@ -387,12 +387,18 @@ func extractSRTBytes(data []byte) (string, error) {
 
 // BatchCleanRoots cleans existing .srt sidecars across root folders and optionally prunes unwanted language sidecars.
 func BatchCleanRoots(cfg Settings, roots []string) BatchCleanReport {
+	return BatchCleanRootsWithProgress(cfg, roots, nil)
+}
+
+func BatchCleanRootsWithProgress(cfg Settings, roots []string, onProgress func(done, total int, detail string)) BatchCleanReport {
 	rep := BatchCleanReport{}
 	wanted := map[string]bool{}
 	for _, l := range cfg.Languages {
 		wanted[strings.ToLower(strings.TrimSpace(l))] = true
 	}
 
+	// Pre-collect .srt files so we can report accurate done/total and live ETA.
+	var files []string
 	for _, root := range roots {
 		if strings.TrimSpace(root) == "" {
 			continue
@@ -401,23 +407,34 @@ func BatchCleanRoots(cfg Settings, roots []string) BatchCleanReport {
 			if err != nil || d.IsDir() {
 				return nil
 			}
-			low := strings.ToLower(d.Name())
-			if !strings.HasSuffix(low, ".srt") {
-				return nil
+			if strings.HasSuffix(strings.ToLower(d.Name()), ".srt") {
+				files = append(files, p)
 			}
-			rep.FilesScanned++
-			if cfg.PruneExtraSidecars && len(wanted) > 0 {
-				if lang := detectSidecarLang(low); lang != "" && !wanted[lang] {
-					if os.Remove(p) == nil {
-						rep.FilesPruned++
-						return nil
+			return nil
+		})
+	}
+	total := len(files)
+	if onProgress != nil {
+		onProgress(0, total, "")
+	}
+
+	for i, p := range files {
+		name := filepath.Base(p)
+		low := strings.ToLower(name)
+		rep.FilesScanned++
+		if cfg.PruneExtraSidecars && len(wanted) > 0 {
+			if lang := detectSidecarLang(low); lang != "" && !wanted[lang] {
+				if os.Remove(p) == nil {
+					rep.FilesPruned++
+					if onProgress != nil {
+						onProgress(i+1, total, name)
 					}
+					continue
 				}
 			}
-			raw, err := os.ReadFile(p)
-			if err != nil {
-				return nil
-			}
+		}
+		raw, err := os.ReadFile(p)
+		if err == nil {
 			res := Clean(string(raw), CleanOptions{
 				RemoveAds:            cfg.AutoCleanAds,
 				StripHI:              cfg.StripHI,
@@ -430,8 +447,10 @@ func BatchCleanRoots(cfg Settings, roots []string) BatchCleanReport {
 					rep.CuesRemoved += res.RemovedCues
 				}
 			}
-			return nil
-		})
+		}
+		if onProgress != nil {
+			onProgress(i+1, total, name)
+		}
 	}
 	return rep
 }
