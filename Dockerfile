@@ -16,7 +16,8 @@ COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 COPY web/embed.go ./web/embed.go
 COPY --from=web-builder /src/web/dist ./web/dist
-RUN go mod tidy && go build -trimpath -ldflags="-s -w -X main.Version=0.2.1" -o /out/flickarr ./cmd/flickarr
+ARG VERSION=0.2.2
+RUN go mod tidy && go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" -o /out/flickarr ./cmd/flickarr
 
 # Stage 3: Tiny production runtime (~22MB total!)
 FROM alpine:3.21

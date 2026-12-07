@@ -13,6 +13,7 @@ type Config struct {
 	FlickLedgerURL    string
 	TMDBApiKey        string
 	DisableAutoDetect bool
+	DisableSelfUpdate bool
 	Version           string
 }
 
@@ -25,17 +26,21 @@ func Load(version string) Config {
 	if tmdbKey == "" {
 		tmdbKey = strings.TrimSpace(os.Getenv("TMDB_API_KEY"))
 	}
-	disableDetect := strings.EqualFold(strings.TrimSpace(os.Getenv("FLICKARR_DISABLE_AUTODETECT")), "true") ||
-		strings.TrimSpace(os.Getenv("FLICKARR_DISABLE_AUTODETECT")) == "1"
 	return Config{
 		Port:              port,
 		DataDir:           dataDir,
 		DBPath:            filepath.Join(dataDir, "flickarr.db"),
 		FlickLedgerURL:    flURL,
 		TMDBApiKey:        tmdbKey,
-		DisableAutoDetect: disableDetect,
+		DisableAutoDetect: envBool("FLICKARR_DISABLE_AUTODETECT"),
+		DisableSelfUpdate: envBool("FLICKARR_DISABLE_SELFUPDATE"),
 		Version:           version,
 	}
+}
+
+func envBool(k string) bool {
+	v := strings.TrimSpace(os.Getenv(k))
+	return strings.EqualFold(v, "true") || v == "1"
 }
 
 func envOr(k, def string) string {

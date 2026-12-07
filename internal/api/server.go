@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -20,6 +22,7 @@ import (
 	"github.com/akeness/flickarr/internal/migrate"
 	"github.com/akeness/flickarr/internal/parser"
 	"github.com/akeness/flickarr/internal/scanner"
+	"github.com/akeness/flickarr/internal/updater"
 	"github.com/akeness/flickarr/web"
 )
 
@@ -76,8 +79,12 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/releases/search", s.handleReleaseSearch)
 	s.mux.HandleFunc("/api/releases/grab", s.handleReleaseGrab)
 
-	// Auto-Detect Local Services & 1-Click Radarr/Sonarr Migration
+	// Auto-Detect Local Services, In-App Updates/Rollback, DB Backups & Radarr/Sonarr Migration
 	s.mux.HandleFunc("/api/system/detect", s.handleDetect)
+	s.mux.HandleFunc("/api/system/updates", s.handleUpdates)
+	s.mux.HandleFunc("/api/system/update", s.handleApplyUpdate)
+	s.mux.HandleFunc("/api/system/backup", s.handleCreateBackup)
+	s.mux.HandleFunc("/api/system/backups/", s.handleDownloadBackup)
 	s.mux.HandleFunc("/api/migrate/arr", s.handleMigrateArr)
 
 	// Live Queue & Disk Scanner
@@ -525,6 +532,10 @@ func (s *Server) handleMigrateArr(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]any{"error": "invalid json"})
 		return
 	}
+	if s.Cfg.DisableAutoDetect && strings.TrimSpace(body.APIKey) == "" {
+		writeJSON(w, 400, map[string]any{"ok": false, "error": "apiKey is required on public demo instances"})
+		return
+	}
 	sum, err := migrate.RunArrMigration(s.Store, body)
 	if err != nil {
 		writeJSON(w, 400, map[string]any{"ok": false, "error": err.Error()})
@@ -535,6 +546,86 @@ func (s *Server) handleMigrateArr(w http.ResponseWriter, r *http.Request) {
 		s.Bus.Publish("library_updated", "Migrated "+sum.Kind, sum)
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "summary": sum})
+}
+
+func (s *Server) handleUpdates(w http.ResponseWriter, r *http.Request) {
+	force := r.URL.Query().Get("refresh") == "1"
+	st := updater.GetStatus(s.Cfg.Version, s.Cfg.DataDir, s.Cfg.DisableSelfUpdate, force)
+	writeJSON(w, 200, map[string]any{"ok": true, "status": st})
+}
+
+func (s *Server) handleApplyUpdate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+		return
+	}
+	if s.Cfg.DisableSelfUpdate {
+		writeJSON(w, 403, map[string]any{"ok": false, "error": "In-app updates are disabled on this instance (FLICKARR_DISABLE_SELFUPDATE=true)."})
+		return
+	}
+	var body struct {
+		Action  string `json:"action"`  // update | rollback
+		Version string `json:"version"` // tag or version e.g. v0.2.2
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, 400, map[string]any{"error": "invalid json"})
+		return
+	}
+
+	var targetVer string
+	var bak updater.BackupFile
+	var err error
+	if strings.EqualFold(body.Action, "rollback") {
+		targetVer, bak, err = updater.Rollback(s.Store, s.Cfg.DataDir, s.Cfg.Version)
+	} else {
+		targetVer, bak, err = updater.ApplyVersion(s.Store, s.Cfg.DataDir, s.Cfg.Version, body.Version)
+	}
+	if err != nil {
+		writeJSON(w, 400, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	s.Store.LogActivity("system", fmt.Sprintf("Switched FlickArr to v%s", targetVer), fmt.Sprintf("DB backup: %s · restarting service", bak.Name))
+	writeJSON(w, 200, map[string]any{
+		"ok":         true,
+		"restarting": true,
+		"version":    targetVer,
+		"backup":     bak,
+	})
+	// Cleanly exit shortly after response flushes so systemd restarts the swapped binary
+	go func() {
+		time.Sleep(600 * time.Millisecond)
+		os.Exit(0)
+	}()
+}
+
+func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+		return
+	}
+	bak, err := updater.CreateDBBackup(s.Store, s.Cfg.DataDir, s.Cfg.Version, "manual")
+	if err != nil {
+		writeJSON(w, 500, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	s.Store.LogActivity("system", "Database Backup Created", bak.Name)
+	writeJSON(w, 200, map[string]any{"ok": true, "backup": bak})
+}
+
+func (s *Server) handleDownloadBackup(w http.ResponseWriter, r *http.Request) {
+	name := filepath.Base(strings.TrimPrefix(r.URL.Path, "/api/system/backups/"))
+	if name == "" || !strings.HasSuffix(name, ".db") || strings.Contains(name, "..") {
+		writeJSON(w, 400, map[string]any{"error": "invalid backup name"})
+		return
+	}
+	full := filepath.Join(s.Cfg.DataDir, "backups", name)
+	if _, err := os.Stat(full); err != nil {
+		writeJSON(w, 404, map[string]any{"error": "backup not found"})
+		return
+	}
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", name))
+	w.Header().Set("Content-Type", "application/octet-stream")
+	http.ServeFile(w, r, full)
 }
 
 func (s *Server) handleParseTest(w http.ResponseWriter, r *http.Request) {

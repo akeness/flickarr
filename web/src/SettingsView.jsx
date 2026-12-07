@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowRightLeft, Check, Cpu, Folder, HardDrive, Layers, Plus, Radar,
-  RefreshCw, Save, Server, Shield, Sliders, Trash2, Zap,
+  ArrowRightLeft, Check, Copy, Cpu, Download, Folder, HardDrive, History, Layers,
+  Plus, Radar, RefreshCw, RotateCcw, Save, Server, Shield, Sliders, Trash2, Zap,
 } from 'lucide-react';
-import { apiFetch } from './api.js';
+import { apiFetch, fmtBytes, timeAgo } from './api.js';
 
 const SHELF_TEMPLATES = [
   { slug: 'animated-movies', name: 'Animated Films (Pixar/Disney)', mediaType: 'movie', originCountries: '', originalLanguage: '', genres: 'Animation', rootPath: '/media/animated-movies', qualityProfile: 'balanced-1080p', downloadCategory: 'flickarr-animated', priority: 18 },
@@ -78,9 +78,62 @@ export default function SettingsView({
   const [testMap, setTestMap] = useState({});
 
   // Radarr / Sonarr migration state
-  const [mig, setMig] = useState({ kind: 'radarr', url: 'http://radarr:7878', apiKey: '', qualityProfile: 'balanced-1080p', importRoots: true });
+  const [mig, setMig] = useState({ kind: 'radarr', url: 'http://127.0.0.1:7878', apiKey: '', qualityProfile: 'balanced-1080p', importRoots: true });
   const [migBusy, setMigBusy] = useState(false);
   const [migSummary, setMigSummary] = useState(null);
+
+  // Updates, rollback & DB backups state
+  const [updStatus, setUpdStatus] = useState(null);
+  const [updBusy, setUpdBusy] = useState(false);
+  const [restartingMsg, setRestartingMsg] = useState('');
+
+  const loadUpdates = async (force = false) => {
+    setUpdBusy(true);
+    try {
+      const d = await apiFetch(`/api/system/updates${force ? '?refresh=1' : ''}`);
+      if (d.status) setUpdStatus(d.status);
+    } catch (err) { flash(err.message); }
+    setUpdBusy(false);
+  };
+
+  useEffect(() => {
+    if (activeSub === 'system' && !updStatus) {
+      loadUpdates(false);
+    }
+  }, [activeSub]);
+
+  async function applyVersionChange(payload, label) {
+    setUpdBusy(true);
+    try {
+      const d = await apiFetch('/api/system/update', { method: 'POST', body: JSON.stringify(payload) });
+      setRestartingMsg(`Switched to v${d.version} (DB backed up: ${d.backup?.name || 'ok'}). Waiting for FlickArr to restart...`);
+      // Poll /api/health until the new binary comes back up, then reload
+      const started = Date.now();
+      const poll = async () => {
+        if (Date.now() - started > 45000) {
+          setRestartingMsg('Restart took longer than expected — refresh the page to reconnect.');
+          setUpdBusy(false);
+          return;
+        }
+        try {
+          const r = await fetch('/api/health', { cache: 'no-store' });
+          if (r.ok) {
+            const h = await r.json();
+            if (h.ok) {
+              setRestartingMsg(`FlickArr v${h.version} is back online! Reloading...`);
+              setTimeout(() => window.location.reload(), 600);
+              return;
+            }
+          }
+        } catch {}
+        setTimeout(poll, 1200);
+      };
+      setTimeout(poll, 1800);
+    } catch (err) {
+      flash(`${label} failed: ${err.message}`);
+      setUpdBusy(false);
+    }
+  }
 
   useEffect(() => {
     const found = profiles.find((p) => p.slug === editSlug) || profiles[0];
@@ -839,8 +892,8 @@ export default function SettingsView({
                 <input className="in mono" value={mig.url} onChange={(e) => setMig({ ...mig, url: e.target.value })} placeholder="http://radarr:7878" />
               </div>
               <div className="field">
-                <label>API Key (Settings → General)</label>
-                <input className="in mono" type="password" value={mig.apiKey} onChange={(e) => setMig({ ...mig, apiKey: e.target.value })} placeholder="Paste Radarr/Sonarr API key" />
+                <label>API Key (Optional on localhost)</label>
+                <input className="in mono" type="password" value={mig.apiKey} onChange={(e) => setMig({ ...mig, apiKey: e.target.value })} placeholder="Leave blank for local 127.0.0.1 or paste key" />
               </div>
               <div className="field">
                 <label>Assign Quality Profile</label>
@@ -854,10 +907,10 @@ export default function SettingsView({
               Also import Root Folders (Anime series from Sonarr auto-route to the Anime shelf)
             </label>
             <div className="bar" style={{ marginBottom: 0 }}>
-              <button className="btn o" type="button" disabled={migBusy || !mig.url || !mig.apiKey} onClick={() => runMigrate(true)}>
+              <button className="btn o" type="button" disabled={migBusy || !mig.url} onClick={() => runMigrate(true)}>
                 <RefreshCw size={13} /> {migBusy ? 'Connecting...' : 'Preview Library (Dry Run)'}
               </button>
-              <button className="btn acc" type="button" disabled={migBusy || !mig.url || !mig.apiKey} onClick={() => runMigrate(false)}>
+              <button className="btn acc" type="button" disabled={migBusy || !mig.url} onClick={() => runMigrate(false)}>
                 <ArrowRightLeft size={13} /> Import Full Library
               </button>
             </div>
@@ -882,15 +935,118 @@ export default function SettingsView({
         </div>
       )}
 
-      {/* 7. SYSTEM */}
+      {/* 7. SYSTEM — UPDATES, VERSION SWITCHER, ROLLBACK & DB BACKUPS */}
       {activeSub === 'system' && (
-        <div className="card">
-          <div className="exh-h"><span>ENGINE RUNTIME &amp; SPECIFICATION</span><span>v{dash?.version || '0.2.0'}</span></div>
-          <ul className="list">
-            <li><div className="list-main"><div className="list-title">FlickArr Engine</div><div className="list-sub">Go 1.24 static binary · Pure-Go SQLite WAL · Real-time SSE · MIT License</div></div><span className="tag ok">ONLINE</span></li>
-            <li><div className="list-main"><div className="list-title">Catalog Provider</div><div className="list-sub">{dash?.flickLedgerUrl || 'https://flickledger.com'} (Open Lists, IMDb Top 150, Global Blockbusters &amp; Faceted Discover)</div></div><span className="tag acc">NATIVE</span></li>
-            <li><div className="list-main"><div className="list-title">Local Service Auto-Detect</div><div className="list-sub">{dash?.autoDetectEnabled ? 'Enabled (scans localhost, Docker host bridge, Compose DNS, LAN UDP)' : 'Disabled via FLICKARR_DISABLE_AUTODETECT=true (public demo safety)'}</div></div><span className={`tag ${dash?.autoDetectEnabled ? 'ok' : 'warn'}`}>{dash?.autoDetectEnabled ? 'ENABLED' : 'DEMO SAFE'}</span></li>
-          </ul>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {restartingMsg && (
+            <div className="notice" style={{ borderLeftColor: 'var(--ok)' }}>
+              <strong>{restartingMsg}</strong>
+            </div>
+          )}
+
+          <div className="card">
+            <div className="exh-h">
+              <span>UPDATES, VERSION SWITCHER &amp; INSTANT ROLLBACK</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button className="btn o xs" type="button" disabled={updBusy} onClick={() => loadUpdates(true)}>
+                  <RefreshCw size={12} /> {updBusy ? 'Checking...' : 'Check Releases'}
+                </button>
+                {updStatus?.canSelfUpdate && updStatus?.hasRollback && (
+                  <button className="btn bad xs" type="button" disabled={updBusy} onClick={() => applyVersionChange({ action: 'rollback' }, 'Rollback')}>
+                    <RotateCcw size={12} /> Rollback{updStatus.rollbackVersion ? ` to v${updStatus.rollbackVersion}` : ''}
+                  </button>
+                )}
+                {updStatus?.canSelfUpdate && updStatus?.updateAvailable && updStatus?.releases?.[0]?.hasBinary && (
+                  <button className="btn acc xs" type="button" disabled={updBusy} onClick={() => applyVersionChange({ action: 'update', version: updStatus.releases[0].tag }, 'Update')}>
+                    <Download size={12} /> Update to {updStatus.releases[0].tag}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="card-body">
+              <div className="stat" style={{ marginBottom: 14 }}>
+                <div><small>Current Version</small><b>v{updStatus?.currentVersion || dash?.version || '0.2.2'}</b></div>
+                <div><small>Latest Release</small><b className={updStatus?.updateAvailable ? 'acc' : 'ok'}>{updStatus?.latestVersion ? `v${updStatus.latestVersion}` : 'Checking...'}</b></div>
+                <div><small>Install Mode</small><b>{(updStatus?.installMode || 'native').toUpperCase()}</b></div>
+                <div><small>Rollback Ready</small><b className={updStatus?.hasRollback ? 'ok' : ''}>{updStatus?.hasRollback ? `v${updStatus.rollbackVersion || 'prev'}` : 'None yet'}</b></div>
+              </div>
+
+              {updStatus?.disableReason && (
+                <div className="notice" style={{ marginBottom: 12 }}>{updStatus.disableReason}</div>
+              )}
+
+              <div className="kick" style={{ marginBottom: 8 }}><History size={12} /> GitHub Releases ({(updStatus?.releases || []).length})</div>
+              {(updStatus?.releases || []).length === 0 ? (
+                <div className="empty" style={{ padding: 14 }}>No GitHub Releases published yet, or GitHub API unreachable.</div>
+              ) : (
+                <ul className="list" style={{ border: '1px solid var(--line)', borderRadius: 'var(--r)' }}>
+                  {(updStatus.releases || []).map((rel) => {
+                    const isCurrent = rel.version === updStatus.currentVersion;
+                    return (
+                      <li key={rel.tag}>
+                        <div className="list-main">
+                          <div className="list-title">
+                            {rel.tag}
+                            {isCurrent && <span className="tag ok" style={{ marginLeft: 6 }}>INSTALLED</span>}
+                            {rel.hasBinary && <span className="tag acc" style={{ marginLeft: 4 }}>SHA-256 BINARY</span>}
+                          </div>
+                          <div className="list-sub">
+                            {rel.publishedAt ? new Date(rel.publishedAt).toLocaleDateString() : ''} · <code>{rel.dockerImage}</code>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          {updStatus.canSelfUpdate && rel.hasBinary && !isCurrent && (
+                            <button className="btn o xs" type="button" disabled={updBusy} onClick={() => applyVersionChange({ action: 'update', version: rel.tag }, `Switch to ${rel.tag}`)}>
+                              <Download size={12} /> Switch to {rel.tag}
+                            </button>
+                          )}
+                          <button className="btn o xs" type="button" onClick={() => {
+                            const cmd = `docker pull ${rel.dockerImage}`;
+                            navigator.clipboard?.writeText(cmd);
+                            flash(`Copied: ${cmd}`);
+                          }}><Copy size={12} /> Docker Tag</button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          <div className="grid-2">
+            <div className="card">
+              <div className="exh-h">
+                <span>SQLITE DATABASE SNAPSHOTS</span>
+                <button className="btn o xs" type="button" onClick={async () => {
+                  const d = await apiFetch('/api/system/backup', { method: 'POST' });
+                  flash(`Snapshot created: ${d.backup.name}`);
+                  loadUpdates(false);
+                }}><Plus size={12} /> Snapshot Now</button>
+              </div>
+              <ul className="list">
+                {(updStatus?.backups || []).map((b) => (
+                  <li key={b.name}>
+                    <div className="list-main">
+                      <div className="list-title"><code>{b.name}</code></div>
+                      <div className="list-sub">{fmtBytes(b.sizeBytes)} · {timeAgo(b.createdAt)}</div>
+                    </div>
+                    <a className="btn o xs" href={`/api/system/backups/${encodeURIComponent(b.name)}`} download><Download size={12} /> Download</a>
+                  </li>
+                ))}
+                {(updStatus?.backups || []).length === 0 && <div className="empty">Snapshots are automatically taken before every update or rollback.</div>}
+              </ul>
+            </div>
+
+            <div className="card">
+              <div className="exh-h"><span>ENGINE RUNTIME &amp; SPECIFICATION</span><span>v{dash?.version || '0.2.2'}</span></div>
+              <ul className="list">
+                <li><div className="list-main"><div className="list-title">FlickArr Engine</div><div className="list-sub">Go 1.24 static binary · Pure-Go SQLite WAL · Real-time SSE · {updStatus?.arch || 'linux/amd64'}</div></div><span className="tag ok">ONLINE</span></li>
+                <li><div className="list-main"><div className="list-title">Catalog Provider</div><div className="list-sub">{dash?.flickLedgerUrl || 'https://flickledger.com'} (26 Open Lists + Faceted Global Discover)</div></div><span className="tag acc">NATIVE</span></li>
+                <li><div className="list-main"><div className="list-title">Local Service Auto-Detect</div><div className="list-sub">{dash?.autoDetectEnabled ? 'Enabled (scans localhost, Docker host, Compose DNS, LAN UDP)' : 'Disabled via FLICKARR_DISABLE_AUTODETECT=true'}</div></div><span className={`tag ${dash?.autoDetectEnabled ? 'ok' : 'warn'}`}>{dash?.autoDetectEnabled ? 'ENABLED' : 'DEMO SAFE'}</span></li>
+              </ul>
+            </div>
+          </div>
         </div>
       )}
     </div>

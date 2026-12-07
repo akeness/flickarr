@@ -40,8 +40,25 @@ func RunArrMigration(store *db.Store, req Request) (Summary, error) {
 		return Summary{}, fmt.Errorf("kind must be radarr or sonarr")
 	}
 	base := strings.TrimRight(strings.TrimSpace(req.URL), "/")
-	if base == "" || strings.TrimSpace(req.APIKey) == "" {
-		return Summary{}, fmt.Errorf("url and apiKey are required")
+	if base == "" {
+		return Summary{}, fmt.Errorf("url is required")
+	}
+	apiKey := strings.TrimSpace(req.APIKey)
+	if apiKey == "" && (strings.HasPrefix(base, "http://127.0.0.1:") || strings.HasPrefix(base, "http://localhost:")) {
+		// Strictly server-side local key lookup (never returned to the browser)
+		hcInit := &http.Client{Timeout: 4 * time.Second}
+		if resp, err := hcInit.Get(base + "/initialize.json"); err == nil {
+			defer resp.Body.Close()
+			var initDoc struct {
+				APIKey string `json:"apiKey"`
+			}
+			if json.NewDecoder(io.LimitReader(resp.Body, 8192)).Decode(&initDoc) == nil {
+				apiKey = strings.TrimSpace(initDoc.APIKey)
+			}
+		}
+	}
+	if apiKey == "" {
+		return Summary{}, fmt.Errorf("apiKey is required (paste from %s → Settings → General)", kind)
 	}
 	if req.QualityProfile == "" {
 		req.QualityProfile = "balanced-1080p"
@@ -53,7 +70,7 @@ func RunArrMigration(store *db.Store, req Request) (Summary, error) {
 		if err != nil {
 			return err
 		}
-		r.Header.Set("X-Api-Key", strings.TrimSpace(req.APIKey))
+		r.Header.Set("X-Api-Key", apiKey)
 		r.Header.Set("Accept", "application/json")
 		resp, err := hc.Do(r)
 		if err != nil {
