@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FlickArr — Unified Movies &amp; TV Automation Engine (Go + SQLite)</title>
+  <meta name="description" content="Open-source, single-container Movies &amp; TV automation, explainable quality scoring, and request portal built in Go + SQLite + React. Companion to FlickLedger." />
+  <link rel="canonical" href="https://flickarr.com/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:site_name" content="FlickArr" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="FlickArr — Unified Movies &amp; TV Automation Engine" />
+  <meta property="og:description" content="One 28 MB Go container (~6.5 MB RAM) uniting Movies, TV, Request Portal, Explainable Quality Profiles, and native FlickLedger discovery." />
+  <meta property="og:url" content="https://flickarr.com/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0b0c0e" />
+  <script>(function(){try{var t=localStorage.getItem('flickarr-site-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "FlickArr",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Linux, Docker, macOS, Windows",
+    "softwareVersion": "0.1.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://flickarr.com/",
+    "codeRepository": "https://github.com/akeness/flickarr",
+    "description": "Open-source, single-container Movies & TV library automation, explainable quality scoring, and request portal powered natively by FlickLedger.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Mark Gagalac", "url": "https://markgagalac.com/" }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #f4f3ef; --bg-card: #ffffff; --sf2: #ebe9e3;
+      --border: #dfdcdc; --border-strong: #c8c4bc;
+      --grid: rgba(11,12,14,0.045);
+      --text: #0b0c0e; --muted: #5c5f66; --dim: #767a82;
+      --acc: #1d4fd8; --acc-soft: rgba(29,79,216,0.1);
+      --emerald: #15803d; --emerald-soft: rgba(21,128,61,0.12);
+      --gold: #b45309; --gold-soft: rgba(180,83,9,0.12);
+      --crimson: #b91c1c; --crimson-soft: rgba(185,28,28,0.12);
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      color-scheme: light;
+    }
+    [data-theme="dark"] {
+      --bg: #0b0c0e; --bg-card: #14171d; --sf2: #1c2028;
+      --border: #262b35; --border-strong: #373e4d;
+      --grid: rgba(244,243,239,0.035);
+      --text: #f4f3ef; --muted: #9aa0aa; --dim: #6e7480;
+      --acc: #4f83ff; --acc-soft: rgba(79,131,255,0.15);
+      --emerald: #22c55e; --emerald-soft: rgba(34,197,94,0.15);
+      --gold: #f5b942; --gold-soft: rgba(245,185,66,0.15);
+      --crimson: #f87171; --crimson-soft: rgba(248,113,113,0.15);
+      color-scheme: dark;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; font-family: var(--sans); font-size: 15px; line-height: 1.55;
+      color: var(--text); background-color: var(--bg);
+      background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px), linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 28px 28px; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    code, pre { font-family: var(--mono); }
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Header */
+    .header {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); border-bottom: 1px solid var(--border);
+    }
+    .header-in { height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: baseline; font-weight: 850; font-size: 1.35rem; letter-spacing: -0.04em; }
+    .brand span { color: var(--acc); }
+    .brand i { display: inline-block; width: 6px; height: 6px; border-radius: 1.5px; background: var(--acc); margin-left: 3px; transform: translateY(-1px); }
+    .nav { display: flex; align-items: center; gap: 4px; }
+    .nav a { padding: 6px 10px; border-radius: 6px; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+    .nav a:hover { color: var(--text); background: var(--sf2); }
+    .hdr-r { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px;
+      border-radius: 7px; border: 1px solid var(--border); background: var(--bg-card);
+      color: var(--text); font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: border-color 0.14s, background 0.14s, transform 0.12s;
+    }
+    .btn:hover { border-color: var(--border-strong); background: var(--sf2); }
+    .btn-primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.08); background: var(--acc); border-color: var(--acc); }
+    .btn-sm { height: 32px; padding: 0 11px; font-size: 0.8rem; }
+    .icon-btn { width: 34px; padding: 0; justify-content: center; }
+
+    /* Hero */
+    .hero { padding: 58px 0 38px; border-bottom: 1px solid var(--border); }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px;
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
+      background: var(--acc-soft); color: var(--acc); border: 1px solid color-mix(in srgb, var(--acc) 35%, var(--border));
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      margin: 0 0 14px; font-size: clamp(2.1rem, 5vw, 3.45rem); font-weight: 850;
+      letter-spacing: -0.04em; line-height: 1.05; max-width: 820px;
+    }
+    .hero h1 em { font-style: normal; color: var(--acc); }
+    .hero-sub { margin: 0 0 24px; max-width: 680px; color: var(--muted); font-size: 1.04rem; line-height: 1.6; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .bench-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    }
+    .bench { padding: 14px 16px; border-right: 1px solid var(--border); }
+    .bench:last-child { border-right: 0; }
+    .bench-lbl { font-family: var(--mono); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+    .bench-val { font-size: 1.45rem; font-weight: 850; letter-spacing: -0.03em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .bench-sub { font-size: 0.76rem; color: var(--muted); }
+
+    /* Sections */
+    .sec { padding: 46px 0; border-bottom: 1px solid var(--border); }
+    .sec-k { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--acc); text-transform: uppercase; margin-bottom: 6px; }
+    .sec-h { margin: 0 0 8px; font-size: clamp(1.45rem, 3vw, 2rem); font-weight: 850; letter-spacing: -0.03em; }
+    .sec-p { margin: 0 0 22px; color: var(--muted); max-width: 660px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 0.98rem; font-weight: 800; letter-spacing: -0.015em; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.87rem; }
+
+    /* Live Interactive Parser Lab */
+    .lab-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .input, .select {
+      height: 38px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.86rem; outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--acc); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .chip-btn {
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .chip-btn:hover { border-color: var(--acc); color: var(--acc); }
+    .lab-out {
+      padding: 14px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .tag {
+      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px;
+      font-family: var(--mono); font-size: 0.7rem; font-weight: 700;
+      background: var(--sf2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .tag.ok { background: var(--emerald-soft); color: var(--emerald); border-color: transparent; }
+    .tag.bad { background: var(--crimson-soft); color: var(--crimson); border-color: transparent; }
+    .tag.acc { background: var(--acc-soft); color: var(--acc); border-color: transparent; }
+    .tag.gold { background: var(--gold-soft); color: var(--gold); border-color: transparent; }
+
+    /* Code block */
+    .code-box {
+      position: relative; background: #0d1016; color: #e5e7eb; border: 1px solid var(--border-strong);
+      border-radius: 9px; padding: 14px 16px; overflow-x: auto; font-size: 0.8rem; line-height: 1.55;
+    }
+    .code-box pre { margin: 0; }
+    .copy-btn {
+      position: absolute; top: 10px; right: 10px; height: 28px; padding: 0 10px;
+      border-radius: 5px; border: 1px solid #2e3545; background: #191e29; color: #e5e7eb;
+      font-size: 0.74rem; font-weight: 700; cursor: pointer;
+    }
+    .copy-btn:hover { border-color: #4f83ff; color: #fff; }
+
+    /* Comparison Table */
+    .tbl-wrap { overflow-x: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--dim); padding: 11px 14px; border-bottom: 1px solid var(--border-strong);
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+    tbody tr:last-child td { border-bottom: 0; }
+
+    /* Footer */
+    .footer { padding: 30px 0 42px; color: var(--muted); font-size: 0.84rem; }
+    .footer-in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
+    .footer-links a:hover { color: var(--acc); }
+
+    @media (max-width: 860px) {
+      .nav { display: none; }
+      .bench-strip { grid-template-columns: repeat(2, 1fr); }
+      .bench { border-bottom: 1px solid var(--border); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container header-in">
+      <a class="brand" href="/">Flick<span>Arr</span><i></i></a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#parser-lab">Live Parser</a>
+        <a href="#compare">Compare</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger ↗</a>
+      </nav>
+      <div class="hdr-r">
+        <button class="btn icon-btn" id="themeBtn" type="button" aria-label="Toggle theme" title="Toggle light/dark">◐</button>
+        <a class="btn btn-primary btn-sm" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub ★</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <span class="kicker">OPEN SOURCE · GO 1.24 + SQLITE + REACT · MIT LICENSE</span>
+        <h1>One container for <em>Movies, TV, Requests</em> &amp; Explainable Quality Scoring.</h1>
+        <p class="hero-sub">
+          FlickArr replaces the sprawling 5-container Radarr + Sonarr + Overseerr stack with a single <strong>28 MB</strong> static Go binary, a 2026 Swiss-Editorial UI, live SSE updates, and native zero-config discovery powered by <a href="https://flickledger.com/" style="color:var(--acc);font-weight:700;">FlickLedger</a>.
+        </p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="#quickstart">Deploy in 30 Seconds</a>
+          <a class="btn" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">View Source on GitHub</a>
+          <a class="btn" href="#parser-lab">Try Live Quality Scorer</a>
+        </div>
+        <div class="bench-strip">
+          <div class="bench">
+            <div class="bench-lbl">Docker Image</div>
+            <div class="bench-val" style="color:var(--acc);">28.2 MB</div>
+            <div class="bench-sub">Multi-arch amd64 + arm64</div>
+          </div>
+          <div class="bench">
+            <div class="bench-lbl">Live RAM Usage</div>
+            <div class="bench-val" style="color:var(--emerald);">~6.5 MB</div>
+            <div class="bench-sub">Pure-Go + SQLite WAL</div>
+          </div>
+          <div class="bench">
+            <div class="bench-lbl">Quality Presets</div>
+            <div class="bench-val" style="color:var(--gold);">5 Built-In</div>
+            <div class="bench-sub">Explainable TRaSH-style rules</div>
+          </div>
+          <div class="bench">
+            <div class="bench-lbl">External DBs</div>
+            <div class="bench-val">Zero</div>
+            <div class="bench-sub">Single embedded SQLite file</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="features">
+      <div class="container">
+        <div class="sec-k">01 / Architecture</div>
+        <h2 class="sec-h">Built for modern self-hosted media servers.</h2>
+        <p class="sec-p">No C# runtime bloat, no juggling five API keys, and no manual custom-format JSON copy-pasting.</p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Unified Movies + TV Library</h3>
+            <p>Manage films, TV series, and anime under one search bar, one quality engine, and one atomic hardlink-first root organizer.</p>
+          </div>
+          <div class="card">
+            <h3>Explainable Quality Scoring</h3>
+            <p>Built-in presets for Balanced 1080p, Compact HEVC/AV1, 4K HDR/DV, 4K Remux, and Anime Dual-Audio show exact point breakdowns.</p>
+          </div>
+          <div class="card">
+            <h3>Native FlickLedger Discovery</h3>
+            <p>Browse Trending Movies, Trending TV, Most Watched, and Country Cinema out of the box with zero API keys — plus 1-click watchlist sync.</p>
+          </div>
+          <div class="card">
+            <h3>Built-In Request Portal</h3>
+            <p>Let family or friends request titles inside the exact same app and approve them directly into your monitored library in one click.</p>
+          </div>
+          <div class="card">
+            <h3>Standard *arr Integrations</h3>
+            <p>Plug in your own Prowlarr/Torznab/Newznab indexers, qBittorrent or SABnzbd download clients, and Jellyfin / Plex / Emby library refresh.</p>
+          </div>
+          <div class="card">
+            <h3>Real-Time SSE Mission Control</h3>
+            <p>Live Server-Sent Events push grabs, scans, list syncs, and queue progress instantly to your browser without polling or page reloads.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="parser-lab">
+      <div class="container">
+        <div class="sec-k">02 / Interactive Demo</div>
+        <h2 class="sec-h">Explainable Release Parser &amp; Quality Scorer</h2>
+        <p class="sec-p">Test FlickArr's scoring engine directly in your browser. Paste any release name and see why it wins or gets rejected.</p>
+        <div class="card">
+          <div class="lab-row">
+            <input class="input" id="labInput" style="flex:1;min-width:260px;font-family:var(--mono);font-size:0.8rem;" value="Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.Atmos.HEVC-FraMeSToR.mkv" />
+            <select class="select" id="labProfile">
+              <option value="balanced">Balanced 1080p</option>
+              <option value="compact">Compact HEVC / AV1</option>
+              <option value="4k-dv">4K HDR / Dolby Vision</option>
+              <option value="4k-remux" selected>4K Remux Archival</option>
+              <option value="anime">Anime Dual-Audio 1080p</option>
+            </select>
+          </div>
+          <div class="chips">
+            <button class="chip-btn" type="button" data-sample="Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.Atmos.HEVC-FraMeSToR.mkv" data-prof="4k-remux">4K DV Remux</button>
+            <button class="chip-btn" type="button" data-sample="Severance.S02E04.1080p.ATVP.WEB-DL.DDP5.1.AV1-NTb.mkv" data-prof="compact">TV Episode AV1</button>
+            <button class="chip-btn" type="button" data-sample="Frieren.S01.1080p.BluRay.Dual-Audio.HEVC-EMBER" data-prof="anime">Anime Season Pack</button>
+            <button class="chip-btn" type="button" data-sample="New.Blockbuster.2026.1080p.HDCAM.x264-FAKE.mkv" data-prof="balanced">HDCAM (Reject Test)</button>
+          </div>
+          <div class="lab-out" id="labOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="compare">
+      <div class="container">
+        <div class="sec-k">03 / Comparison</div>
+        <h2 class="sec-h">FlickArr vs. Legacy Multi-Container Stack</h2>
+        <p class="sec-p">Keep your existing Prowlarr, qBittorrent, and Jellyfin/Plex — collapse the rest into one sleek engine.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Capability</th><th>FlickArr (v0.1+)</th><th>Legacy *arr Stack</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Containers Required</strong></td><td><span class="tag ok">1 container (28 MB)</span></td><td>4–5 containers (Radarr, Sonarr, Overseerr, Bazarr)</td></tr>
+              <tr><td><strong>Idle Memory Footprint</strong></td><td><span class="tag ok">~6.5 MB RAM</span></td><td>1.5 – 3.0 GB RAM</td></tr>
+              <tr><td><strong>Movies + TV + Requests</strong></td><td>Unified single app &amp; database</td><td>Separate apps, separate API keys, separate UIs</td></tr>
+              <tr><td><strong>Quality Profiles</strong></td><td>5 built-in explainable presets (AV1/HEVC/DV/Remux)</td><td>Manual TRaSH JSON imports per app</td></tr>
+              <tr><td><strong>Out-of-Box Discovery</strong></td><td>Native FlickLedger Open Lists (0 API keys needed)</td><td>Requires Overseerr/Jellyseerr + TMDB/Plex setup</td></tr>
+              <tr><td><strong>Live Updates</strong></td><td>Built-in SSE real-time stream</td><td>Polling / manual refreshes</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="quickstart">
+      <div class="container">
+        <div class="sec-k">04 / Quick Start</div>
+        <h2 class="sec-h">Up and running in 30 seconds.</h2>
+        <p class="sec-p">Pull the multi-arch container from GitHub Container Registry and open <code>http://localhost:8686</code>.</p>
+        <div class="grid-2">
+          <div>
+            <h3 style="margin:0 0 8px;font-size:0.94rem;">docker-compose.yml</h3>
+            <div class="code-box">
+              <button class="copy-btn" type="button" data-copy="composeCode">Copy</button>
+              <pre id="composeCode">services:
+  flickarr:
+    image: ghcr.io/akeness/flickarr:latest
+    container_name: flickarr
+    restart: unless-stopped
+    ports:
+      - "8686:8686"
+    environment:
+      - TZ=Asia/Manila
+      - FLICKARR_FLICKLEDGER_URL=https://flickledger.com
+    volumes:
+      - ./config:/config
+      - ./media:/media</pre>
+            </div>
+          </div>
+          <div>
+            <h3 style="margin:0 0 8px;font-size:0.94rem;">One-Line Docker Run</h3>
+            <div class="code-box">
+              <button class="copy-btn" type="button" data-copy="runCode">Copy</button>
+              <pre id="runCode">docker run -d --name flickarr \
+  -p 8686:8686 \
+  -v $(pwd)/config:/config \
+  -v $(pwd)/media:/media \
+  ghcr.io/akeness/flickarr:latest</pre>
+            </div>
+            <p style="margin:12px 0 0;color:var(--muted);font-size:0.84rem;">
+              <strong>Legal Notice:</strong> FlickArr is strictly a self-hosted library automation, metadata, and organization tool. It ships zero content sources or trackers.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-in">
+      <div>
+        <strong class="brand" style="font-size:1.1rem;">Flick<span>Arr</span><i></i></strong>
+        <span style="margin-left:10px;">Open-source MIT media automation · Sister project to <a href="https://flickledger.com/" style="color:var(--acc);font-weight:600;">FlickLedger</a></span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/akeness/flickarr/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger</a>
+        <a href="https://markgagalac.com/" target="_blank" rel="noopener">Built by Mark Gagalac</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+        var next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('flickarr-site-theme', next); } catch (e) {}
+      });
+
+      document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var el = document.getElementById(btn.dataset.copy);
+          if (!el) return;
+          navigator.clipboard?.writeText(el.textContent).then(function () {
+            btn.textContent = 'Copied!';
+            setTimeout(function () { btn.textContent = 'Copy'; }, 1600);
+          });
+        });
+      });
+
+      var PROFILES = {
+        balanced: { name: 'Balanced 1080p', min: 400, res: { '1080p': 800, '2160p': 350, '720p': 250, '480p': -300 }, src: { 'WEB-DL': 500, BluRay: 550, REMUX: 300, WEBRip: 300, HDTV: 150, CAM: -2000 }, codec: { HEVC: 160, AV1: 140, H264: 120 }, hdr: 80, atmos: 100, dual: 0 },
+        compact: { name: 'Compact HEVC / AV1', min: 350, res: { '1080p': 850, '720p': 400, '2160p': 200, '480p': -200 }, src: { 'WEB-DL': 450, BluRay: 500, WEBRip: 350, REMUX: -400, HDTV: 150, CAM: -2000 }, codec: { AV1: 450, HEVC: 400, H264: 50 }, hdr: 60, atmos: 40, dual: 0 },
+        '4k-dv': { name: '4K HDR / Dolby Vision', min: 700, res: { '2160p': 1200, '1080p': 300, '720p': -400, '480p': -800 }, src: { BluRay: 650, 'WEB-DL': 600, REMUX: 500, WEBRip: 200, HDTV: -200, CAM: -2000 }, codec: { HEVC: 250, AV1: 220, H264: 40 }, hdr: 350, atmos: 250, dual: 0 },
+        '4k-remux': { name: '4K Remux Archival', min: 1200, res: { '2160p': 1400, '1080p': 100, '720p': -800, '480p': -1000 }, src: { REMUX: 1200, BluRay: 400, 'WEB-DL': 150, WEBRip: -300, HDTV: -500, CAM: -3000 }, codec: { HEVC: 200, AV1: 100, H264: 50 }, hdr: 300, atmos: 350, dual: 0 },
+        anime: { name: 'Anime Dual-Audio 1080p', min: 450, res: { '1080p': 900, '720p': 350, '2160p': 250, '480p': -400 }, src: { BluRay: 600, 'WEB-DL': 500, WEBRip: 300, REMUX: 200, HDTV: 100, CAM: -2000 }, codec: { HEVC: 260, AV1: 220, H264: 150 }, hdr: 50, atmos: 40, dual: 450 }
+      };
+
+      function runLab() {
+        var raw = (document.getElementById('labInput').value || '').trim();
+        var prof = PROFILES[document.getElementById('labProfile').value] || PROFILES.balanced;
+        var ep = raw.match(/\bS(\d{1,2})E(\d{1,3})\b/i);
+        var pack = !ep && raw.match(/\bS(\d{1,2})\b/i);
+        var type = (ep || pack) ? 'TV' : 'MOVIE';
+        var res = /\b(2160p|4K|UHD)\b/i.test(raw) ? '2160p' : /\b1080[pi]\b/i.test(raw) ? '1080p' : /\b720p\b/i.test(raw) ? '720p' : /\b480p\b/i.test(raw) ? '480p' : 'unknown';
+        var src = /\b(CAM|HDCAM|TS|TELESYNC|SCR)\b/i.test(raw) ? 'CAM' : /\bREMUX\b/i.test(raw) ? 'REMUX' : /\bBlu-?Ray\b/i.test(raw) ? 'BluRay' : /\b(WEB-?DL|ATVP|AMZN|NF|DSNP)\b/i.test(raw) ? 'WEB-DL' : /\bWEBRip\b/i.test(raw) ? 'WEBRip' : /\bHDTV\b/i.test(raw) ? 'HDTV' : 'unknown';
+        var codec = /\bAV1\b/i.test(raw) ? 'AV1' : /\b(HEVC|[xh]\.?265)\b/i.test(raw) ? 'HEVC' : /\b(AVC|[xh]\.?264)\b/i.test(raw) ? 'H264' : 'unknown';
+        var hdr = /\b(DV|DoVi)\b/i.test(raw) && /\bHDR10?\b/i.test(raw) ? 'DV+HDR10' : /\b(DV|DoVi)\b/i.test(raw) ? 'DV' : /\bHDR10\+/i.test(raw) ? 'HDR10+' : /\bHDR10?\b/i.test(raw) ? 'HDR10' : '';
+        var atmos = /\b(Atmos|TrueHD|DTS-?HD[\s._-]*MA)\b/i.test(raw);
+        var dual = /\bDual[\s._-]*Audio\b/i.test(raw);
+        var score = 0, reasons = [], rejected = false;
+        function add(rule, pts) { if (!pts) return; score += pts; reasons.push({ rule: rule, pts: pts }); }
+        if (src === 'CAM') { rejected = true; add('CAM/TS rejected', -2000); }
+        add('Resolution ' + res, prof.res[res] || 0);
+        add('Source ' + src, prof.src[src] || 0);
+        add('Codec ' + codec, prof.codec[codec] || 0);
+        if (hdr) add('HDR ' + hdr, prof.hdr);
+        if (atmos) add('Lossless / Atmos Audio', prof.atmos);
+        if (dual) add('Dual-Audio', prof.dual);
+        if (score < prof.min) rejected = true;
+
+        var title = raw.replace(/\b(2160p|1080[pi]|720p|480p|S\d{1,2}E\d{1,3}|S\d{1,2}|Blu-?Ray|WEB-?DL|REMUX|HDCAM|CAM).*$/i, '').replace(/[._]+/g, ' ').trim();
+        var badges = [type, res, src, codec, hdr, ep ? ep[0].toUpperCase() : (pack ? pack[0].toUpperCase() + ' PACK' : ''), dual ? 'Dual-Audio' : ''].filter(function (x) { return x && x !== 'unknown'; });
+        document.getElementById('labOut').innerHTML =
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+            '<strong style="font-size:1rem;">' + title.replace(/</g, '&lt;') + '</strong>' +
+            badges.map(function (b) { return '<span class="tag acc">' + b + '</span>'; }).join('') +
+            '<span class="tag ' + (rejected ? 'bad' : 'ok') + '" style="margin-left:auto;">' + (rejected ? 'REJECTED' : 'ACCEPTED') + ' · ' + score + ' pts</span>' +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+            reasons.map(function (r) { return '<span class="tag ' + (r.pts >= 0 ? 'ok' : 'bad') + '">' + (r.pts >= 0 ? '+' + r.pts : r.pts) + ' ' + r.rule + '</span>'; }).join('') +
+          '</div>';
+      }
+
+      document.getElementById('labInput').addEventListener('input', runLab);
+      document.getElementById('labProfile').addEventListener('change', runLab);
+      document.querySelectorAll('[data-sample]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          document.getElementById('labInput').value = b.dataset.sample;
+          document.getElementById('labProfile').value = b.dataset.prof;
+          runLab();
+        });
+      });
+      runLab();
+    })();
+  </script>
+</body>
+</html>
