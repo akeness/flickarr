@@ -882,7 +882,7 @@ export default function SettingsView({
             <div className="field-grid" style={{ marginBottom: 12 }}>
               <div className="field">
                 <label>Source App</label>
-                <select className="sel" value={mig.kind} onChange={(e) => setMig({ ...mig, kind: e.target.value, url: e.target.value === 'sonarr' ? 'http://sonarr:8989' : 'http://radarr:7878' })}>
+                <select className="sel" value={mig.kind} onChange={(e) => setMig({ ...mig, kind: e.target.value, url: e.target.value === 'sonarr' ? 'http://127.0.0.1:8989' : 'http://127.0.0.1:7878' })}>
                   <option value="radarr">Radarr v3 (Movies)</option>
                   <option value="sonarr">Sonarr v3 (TV &amp; Anime)</option>
                 </select>
