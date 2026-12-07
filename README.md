@@ -5,6 +5,7 @@
 [![CI](https://github.com/akeness/flickarr/actions/workflows/ci.yml/badge.svg)](https://github.com/akeness/flickarr/actions/workflows/ci.yml)
 [![Release](https://github.com/akeness/flickarr/actions/workflows/release.yml/badge.svg)](https://github.com/akeness/flickarr/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-1d4fd8.svg)](https://buymeacoffee.com/markgagalac)
 
 FlickArr collapses the sprawling **Radarr + Sonarr + Overseerr + Bazarr** stack into a single **~28 MB Docker container** (or **~11 MB static Linux binary**) using **~3 MB idle RAM** — built in **Go 1.24 + pure-Go SQLite (WAL) + React 19**, with native global discovery powered by [FlickLedger](https://flickledger.com/).
 
@@ -88,6 +89,10 @@ Full operator documentation (systemd setup, environment variables, Radarr/Sonarr
 ## Legal Notice
 
 FlickArr is strictly a self-hosted media library organizer, metadata tracker, subtitle manager, and automation client. It ships **zero** content sources, trackers, or copyrighted media. Users are solely responsible for configuring their own lawful sources and indexers.
+
+## Support the Project
+
+FlickArr is 100% free and MIT open-source with zero paywalls. If it saved you hours of config or gigabytes of RAM, you can [Buy Me a Coffee](https://buymeacoffee.com/markgagalac) to help support server costs and development.
 
 ## License
 

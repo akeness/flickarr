@@ -1370,6 +1370,7 @@ export default function App() {
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
             <a href="https://flickarr.com/" target="_blank" rel="noopener">flickarr.com</a>
             <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://buymeacoffee.com/markgagalac" target="_blank" rel="noopener">Buy Me a Coffee</a>
             <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger</a>
             <a href="https://markgagalac.com/" target="_blank" rel="noopener">Mark Gagalac</a>
           </div>
