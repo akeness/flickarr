@@ -1,12 +1,14 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FlickArr — Unified Movies & TV Automation Engine</title>
+  <title>FlickArr — Unified Movies &amp; TV Automation Engine</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <meta name="description" content="Open-source, single-container Movies & TV automation, release scoring, and request engine powered natively by FlickLedger." />
-  <script>(function(){try{var t=localStorage.getItem('flickarr-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <meta name="description" content="Open-source, single-container Movies &amp; TV automation, release scoring, and request engine powered natively by FlickLedger." />
+  <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)" />
+  <script>(()=>{try{const t=localStorage.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch{}})()</script>
 </head>
 <body>
   <div id="root"></div>
