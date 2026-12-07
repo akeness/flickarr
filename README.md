@@ -17,7 +17,7 @@ FlickArr collapses the sprawling **Radarr + Sonarr + Overseerr + Bazarr** stack 
 
 ## FlickArr vs. Legacy *arr Stack
 
-| Capability | FlickArr (`v0.3.2`) | Legacy Stack (Radarr + Sonarr + Overseerr + Bazarr) |
+| Capability | FlickArr (`v0.4.0`) | Legacy Stack (Radarr + Sonarr + Overseerr + Bazarr) |
 | --- | --- | --- |
 | **Containers / Processes** | **1** (~11 MB binary / ~28 MB Docker) | 4–6 containers (.NET + Node + Python) |
 | **Idle Memory** | **~3 MB RAM** | 1.5–3.0 GB RAM |
@@ -29,7 +29,7 @@ FlickArr collapses the sprawling **Radarr + Sonarr + Overseerr + Bazarr** stack 
 
 ---
 
-## Key Features (`v0.3.2`)
+## Key Features (`v0.4.0`)
 
 - **Unified Movies, TV & Anime Library + Shelves:** Separate **Anime** (*Naruto*, *One Piece*), **Animated Films** (*Toy Story*, *Pixar*), **Korean Cinema**, **K-Drama**, **4K Showcase**, **Documentaries**, and **Movies/TV** cleanly in one app via priority-ordered Shelves — plus safe DB-only **Clear Shelf** / **Start Fresh** resets that never touch your media files on disk.
 - **1-Click Radarr & Sonarr Migration:** Non-destructive read-only preview & full library + root folder import from Radarr v3 and Sonarr v3 (auto-routing Sonarr `anime` series straight into the `Anime` shelf, with zero-key server-side localhost auth).
@@ -38,7 +38,10 @@ FlickArr collapses the sprawling **Radarr + Sonarr + Overseerr + Bazarr** stack 
 - **Global Release Rules:** Enforce minimum seeders, blocked keywords/groups (`CAM`, `KORSUB`, `HC`), required keywords, preferred release groups (`+bonus`), and grab delay timers with rule-by-rule score transparency.
 - **Global Discover & 250ms Live Search (`Ctrl+K`):** 26 dynamic FlickLedger Open Lists (*IMDb Top 150 Movies/TV*, *Global Blockbusters*, *Now Playing*, *Upcoming*, *Popular Anime*, *Korean Cinema*, *K-Drama*) + faceted Country/Genre/Year/Rating filters + natural search (`korean thriller 2020+ 7.5+`, `tt6751668`).
 - **Auto-Detect Local Services:** 1-click parallel scan of `localhost`, Docker host/DNS, and LAN UDP for Jellyfin, Emby, Plex, qBittorrent, SABnzbd, Prowlarr, Jackett, Radarr & Sonarr with live latency checks.
-- **Modern Glass Modals, Live Progress & Clean Operator UX:** Custom frosted-glass confirmation modals (zero native browser `confirm`/`alert` popups), floating dismissible toasts, live top-edge & inline progress bars, and password-manager-clean Settings inputs (suppressing LastPass/1Password/Bitwarden overlays on URL/API key fields).
+- **First-Class Local & Cloud Storage Targets (`v0.4.0`):** Configure where media lives right up front with a Guided Provider Wizard for **Cloudflare R2** (\$0 egress, live bucket picker & `.strm` Direct Play), **Backblaze B2**, **Hetzner Storage Box / WebDAV**, **Wasabi / MinIO / AWS S3**, **SFTP**, **Local Disk** (folder browser + live GB bars), and **Network / `rclone` Mounts** — plus 1-click server-side import from local `rclone.conf`.
+- **Built-In Admin Login, Family Accounts & Proxy SSO (`v0.4.0`):** Fresh installs start with a protected default admin login (`admin` / `flickarr`, changeable in **Settings → Security & Users**), optional **Family / Request-Only** accounts (with per-user Auto-Approve), rotatable `X-Api-Key`, and optional Cloudflare Access / Reverse Proxy SSO header trust.
+- **Accurate Real-Time SSE Progress Bars & Live ETA (`v0.3.3`):** Live `done / total`, `%`, current item/file name, and estimated time remaining (`~Xs left`) across Radarr/Sonarr imports (batched SQLite transactions), Library/Shelf clears, Batch `.srt` cleaning, and Cloud R2/S3 uploads.
+- **Modern Glass Modals & Clean Operator UX:** Custom frosted-glass confirmation modals (zero native browser `confirm`/`alert` popups), floating dismissible toasts, full-width non-compressed API key fields, and password-manager-clean Settings inputs.
 - **In-App Updates, Version Switcher, Instant Rollback & SQLite Snapshots:** Native Linux installs support SHA-256 verified 1-click upgrades, downgrades, instant `flickarr.prev` rollback, and automatic `VACUUM INTO` DB backups right from **Settings → System**.
 
 ---

@@ -16,7 +16,7 @@
   <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>(()=>{try{const t=localStorage.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch{}})()</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FlickArr","applicationCategory":"MultimediaApplication","operatingSystem":"Linux, Docker, macOS, Windows","softwareVersion":"0.3.2","license":"https://opensource.org/licenses/MIT","url":"https://flickarr.com/","codeRepository":"https://github.com/akeness/flickarr","description":"Open-source, single-binary Movies, TV, Anime & Subtitles automation engine (Radarr + Sonarr + Overseerr + Bazarr replacement) with priority Shelves, Direct Play presets, ad-scrubbing subtitle hunter, 1-click migration, and in-app updates.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","@id":"https://markgagalac.com/#person","name":"Mark Gagalac","url":"https://markgagalac.com/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FlickArr","applicationCategory":"MultimediaApplication","operatingSystem":"Linux, Docker, macOS, Windows","softwareVersion":"0.4.0","license":"https://opensource.org/licenses/MIT","url":"https://flickarr.com/","codeRepository":"https://github.com/akeness/flickarr","description":"Open-source, single-binary Movies, TV, Anime & Subtitles automation engine (Radarr + Sonarr + Overseerr + Bazarr replacement) with priority Shelves, Direct Play presets, ad-scrubbing subtitle hunter, 1-click migration, and in-app updates.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","@id":"https://markgagalac.com/#person","name":"Mark Gagalac","url":"https://markgagalac.com/"}}</script>
   <style>
     :root{--bg:#f4f3ef;--bg2:#ebe9e3;--fg:#111214;--mut:#5c5f66;--line:#d9d6ce;--card:#fbfaf8;--acc:#1d4fd8;--acc2:#e6ecfb;--ok:#0a7d3e;--okb:#e7f6ee;--bad:#c42b1c;--badb:#fdecea;--warn:#9a6700;--warnb:#fff6dc;--grid:rgba(17,18,20,.05);--dot:transparent;--r:4px;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;color-scheme:light}
     [data-theme=dark]{--bg:#0b0c0e;--bg2:#141619;--fg:#ecedef;--mut:#8f949c;--line:#24272c;--card:#101215;--acc:#8fb0ff;--acc2:#141d33;--ok:#3ecf7a;--okb:#0e2a1a;--bad:#ff6b5e;--badb:#331513;--warn:#f0c04a;--warnb:#2e260f;--grid:rgba(255,255,255,.035);--dot:rgba(255,255,255,.07);color-scheme:dark}
@@ -198,7 +198,7 @@
       <a class="logo" href="/" aria-label="FlickArr home">
         <span class="bm-w">Flick<b>Arr</b><i class="bm-dot" aria-hidden="true"></i></span>
       </a>
-      <span class="tl">v0.3.2 · open-source · Go + SQLite</span>
+      <span class="tl">v0.4.0 · open-source · Go + SQLite</span>
       <nav aria-label="Primary">
         <a href="/docs/"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Docs</a>
         <a href="#architecture" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Capabilities</a>
@@ -209,7 +209,7 @@
           <summary aria-label="Menu"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Menu</summary>
           <div class="mnp">
             <div>
-              <b>FlickArr v0.3.2</b>
+              <b>FlickArr v0.4.0</b>
               <a href="/docs/"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Operator Docs</a>
               <a href="#architecture"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Core Capabilities</a>
               <a href="#pipeline"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Automation Pipeline</a>
@@ -220,7 +220,7 @@
             <div>
               <b>Open Source &amp; Suite</b>
               <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>GitHub Repository</a>
-              <a href="https://github.com/akeness/flickarr/releases" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Static Releases (v0.3.2)</a>
+              <a href="https://github.com/akeness/flickarr/releases" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Static Releases (v0.4.0)</a>
               <a href="https://github.com/akeness/flickarr/pkgs/container/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>GHCR Docker Image</a>
               <a href="https://flickledger.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20M2 8h5M2 16h5M17 8h5M17 16h5"/></svg>FlickLedger Catalog</a>
               <a href="https://markgagalac.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>Mark Gagalac</a>
@@ -239,7 +239,7 @@
     <div class="w">
       <div class="top">
         <div class="hero">
-          <p class="kick"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>FlickArr v0.3.2 / Go 1.24 · SQLite WAL · MIT Open Source</p>
+          <p class="kick"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>FlickArr v0.4.0 / Go 1.24 · SQLite WAL · MIT Open Source</p>
           <h1>One binary for movies, TV, anime, subtitles &amp; requests.</h1>
           <p class="lead">FlickArr collapses the sprawling <strong>Radarr + Sonarr + Overseerr + Bazarr</strong> stack into a single ~28 MB Docker container (or 11 MB static binary) using ~3 MB idle RAM — with Shelves, Direct Play presets, built-in ad-free subtitles, and 26 global lists from <a href="https://flickledger.com/">FlickLedger</a>.</p>
           <div class="cta">
@@ -253,7 +253,7 @@
 
         <aside class="card exh" aria-label="FlickArr build specification">
           <div class="exh-h">
-            <span>EXHIBIT 01 · ENGINE SPEC · v0.3.2</span>
+            <span>EXHIBIT 01 · ENGINE SPEC · v0.4.0</span>
             <span class="live">GHCR + STATIC RELEASES</span>
           </div>
           <dl class="kv">
@@ -273,7 +273,7 @@
           <div class="qf">
             <a href="https://demo.flickarr.com/" target="_blank" rel="noopener">Live Demo ↗</a>
             <a href="/docs/">Operator Docs ↗</a>
-            <a href="https://github.com/akeness/flickarr/releases" target="_blank" rel="noopener">v0.3.2 Releases ↗</a>
+            <a href="https://github.com/akeness/flickarr/releases" target="_blank" rel="noopener">v0.4.0 Releases ↗</a>
             <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger ↗</a>
           </div>
         </aside>
