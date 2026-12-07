@@ -505,8 +505,7 @@ export default function App() {
       <header className="hdr">
         <div className="w">
           <button className="logo" type="button" onClick={() => navigate('dashboard')} aria-label="FlickArr overview">
-            <img src="/favicon.svg" alt="" width="30" height="30" className="logo-mark" />
-            <span>Flick<b>Arr</b></span>
+            Flick<b>Arr</b><i aria-hidden="true" />
           </button>
           <span className="tl">v{dash?.version || '0.2.0'} · unified</span>
           <nav className="nav" aria-label="App navigation">
