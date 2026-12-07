@@ -16,7 +16,7 @@
   <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>(()=>{try{const t=localStorage.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch{}})()</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FlickArr","applicationCategory":"MultimediaApplication","operatingSystem":"Linux, Docker, macOS, Windows","softwareVersion":"0.2.0","license":"https://opensource.org/licenses/MIT","url":"https://flickarr.com/","codeRepository":"https://github.com/akeness/flickarr","description":"Open-source, single-container Movies, TV & Anime automation, shelf routing, explainable quality scoring, and request portal in Go + SQLite + React.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","@id":"https://markgagalac.com/#person","name":"Mark Gagalac","url":"https://markgagalac.com/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FlickArr","applicationCategory":"MultimediaApplication","operatingSystem":"Linux, Docker, macOS, Windows","softwareVersion":"0.3.0","license":"https://opensource.org/licenses/MIT","url":"https://flickarr.com/","codeRepository":"https://github.com/akeness/flickarr","description":"Open-source, single-container Movies, TV, Anime & Subtitles automation, shelf routing, explainable quality scoring, and request portal in Go + SQLite + React.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","@id":"https://markgagalac.com/#person","name":"Mark Gagalac","url":"https://markgagalac.com/"}}</script>
   <style>
     :root{--bg:#f4f3ef;--bg2:#ebe9e3;--fg:#111214;--mut:#5c5f66;--line:#d9d6ce;--card:#fbfaf8;--acc:#1d4fd8;--acc2:#e6ecfb;--ok:#0a7d3e;--okb:#e7f6ee;--bad:#c42b1c;--badb:#fdecea;--warn:#9a6700;--warnb:#fff6dc;--grid:rgba(17,18,20,.05);--dot:transparent;--r:4px;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;color-scheme:light}
     [data-theme=dark]{--bg:#0b0c0e;--bg2:#141619;--fg:#ecedef;--mut:#8f949c;--line:#24272c;--card:#101215;--acc:#8fb0ff;--acc2:#141d33;--ok:#3ecf7a;--okb:#0e2a1a;--bad:#ff6b5e;--badb:#331513;--warn:#f0c04a;--warnb:#2e260f;--grid:rgba(255,255,255,.035);--dot:rgba(255,255,255,.07);color-scheme:dark}
@@ -198,11 +198,12 @@
       <a class="logo" href="/" aria-label="FlickArr home">
         <span class="bm-w">Flick<b>Arr</b><i class="bm-dot" aria-hidden="true"></i></span>
       </a>
-      <span class="tl">v0.2 · open-source · Go + SQLite</span>
+      <span class="tl">v0.3 · open-source · Go + SQLite</span>
       <nav aria-label="Primary">
+        <a href="/docs/"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Docs</a>
         <a href="#architecture" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Architecture</a>
         <a href="#parser" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>Parser Lab</a>
-        <a href="#quickstart"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Deploy</a>
+        <a href="#quickstart" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Deploy</a>
         <a href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Live Demo</a>
         <details class="mn" id="mn">
           <summary aria-label="Menu"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Menu</summary>
@@ -241,7 +242,8 @@
           <p class="lead">FlickArr collapses the sprawling Radarr, Sonarr, and Overseerr stack into a single 28.2 MB container using ~6.5 MB RAM — with explainable TRaSH-inspired presets and native discovery from <a href="https://flickledger.com/">FlickLedger</a>.</p>
           <div class="cta">
             <a class="btn" href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Open Live Demo</a>
-            <a class="btn o" href="#quickstart"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Deploy with Docker</a>
+            <a class="btn o" href="/docs/"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Read Docs</a>
+            <a class="btn o" href="#quickstart"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Deploy</a>
             <a class="btn o" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>GitHub</a>
           </div>
           <p class="prom"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Zero external database. Zero hardcoded trackers. Plug in your own Torznab/Prowlarr indexers, qBittorrent/SABnzbd, and Jellyfin/Plex/Emby.</span></p>
@@ -249,7 +251,7 @@
 
         <aside class="card exh" aria-label="FlickArr build specification">
           <div class="exh-h">
-            <span>EXHIBIT 01 · ENGINE SPEC · v0.2</span>
+            <span>EXHIBIT 01 · ENGINE SPEC · v0.3</span>
             <span class="live">GHCR PUBLISHED</span>
           </div>
           <dl class="kv">
@@ -421,7 +423,7 @@
         <div class="stat" aria-label="Verified benchmarks">
           <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>Docker Image</small><b>28.2 MB</b></div>
           <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4"/></svg>Idle Memory</small><b>6.5 MB</b></div>
-          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Quality Presets</small><b>5 Built-In</b></div>
+          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Quality Presets</small><b>6 Built-In</b></div>
           <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>External DBs</small><b>0 Required</b></div>
         </div>
       </section>

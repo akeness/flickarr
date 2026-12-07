@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Activity, Bookmark, Check, Compass, Download, ExternalLink, Film, HardDrive,
   Inbox, Layers, LayoutDashboard, ListVideo, Moon, Plus, Radio, RefreshCw, Search,
-  Sliders, Sparkles, Sun, Trash2, X, Zap,
+  Sliders, Sparkles, Subtitles, Sun, Trash2, X, Zap,
 } from 'lucide-react';
 import { apiFetch, fmtBytes, subscribeEvents, timeAgo } from './api.js';
 import SettingsView from './SettingsView.jsx';
@@ -86,6 +86,7 @@ export default function App() {
   const [settingsSub, setSettingsSubState] = useState(initial.settingsSub);
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
   const [toast, setToast] = useState('');
+  const [busy, setBusy] = useState('');
   const [liveConnected, setLiveConnected] = useState(false);
 
   const [dash, setDash] = useState(null);
@@ -129,6 +130,7 @@ export default function App() {
 
   const [addModal, setAddModal] = useState(null); // { mode: 'add'|'request', item, shelfSlug, qualityProfile, maxSizeGb }
   const [releaseModal, setReleaseModal] = useState(null);
+  const [subModal, setSubModal] = useState(null); // { item, lang, loading, results, providersReady, notes }
 
   const flash = useCallback((msg) => {
     setToast(msg);
@@ -177,6 +179,7 @@ export default function App() {
         setCmdOpen(false);
         setAddModal(null);
         setReleaseModal(null);
+        setSubModal(null);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -238,6 +241,7 @@ export default function App() {
     const sort = opts.sort !== undefined ? opts.sort : discSort;
 
     setDiscLoading(true);
+    setBusy(q ? `Searching "${q}"...` : 'Loading catalog...');
     setDiscIntent(null);
     try {
       if (q) {
@@ -270,6 +274,7 @@ export default function App() {
       flash(`Discover error: ${e.message}`);
     }
     setDiscLoading(false);
+    setBusy('');
   }, [discQuery, discList, discType, discCountry, discGenre, discDecade, discMinRating, discSort, flash]);
 
   useEffect(() => {
@@ -380,6 +385,7 @@ export default function App() {
     if (!addModal) return;
     const { mode, item, shelfSlug, qualityProfile, maxSizeGb } = addModal;
     const shelfObj = shelves.find((s) => s.slug === shelfSlug);
+    setBusy(mode === 'request' ? `Submitting request for "${item.title}"...` : `Adding "${item.title}" to ${shelfObj?.name || shelfSlug}...`);
     try {
       if (mode === 'request') {
         await apiFetch('/api/requests', {
@@ -424,10 +430,12 @@ export default function App() {
       setAddModal(null);
       loadCore();
     } catch (err) { flash(err.message); }
+    setBusy('');
   }
 
   async function openReleaseSearch(item) {
     setReleaseModal({ item, loading: true, results: [], indexerCount: 0 });
+    setBusy(`Searching indexers for "${item.title}"...`);
     try {
       const q = item.year ? `${item.title} ${item.year}` : item.title;
       const d = await apiFetch(`/api/releases/search?q=${encodeURIComponent(q)}&type=${encodeURIComponent(item.mediaType)}&profile=${encodeURIComponent(item.qualityProfile)}`);
@@ -435,6 +443,44 @@ export default function App() {
     } catch (e) {
       setReleaseModal({ item, loading: false, results: [], indexerCount: 0, error: e.message });
     }
+    setBusy('');
+  }
+
+  async function openSubSearch(item, lang = 'en') {
+    setSubModal({ item, lang, loading: true, results: [], providersReady: true, notes: [] });
+    setBusy(`Hunting ${lang.toUpperCase()} subtitles for "${item.title}"...`);
+    try {
+      const d = await apiFetch('/api/subtitles/search', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: item.title,
+          year: item.year,
+          imdbId: item.imdbId,
+          filePath: item.filePath,
+          language: lang,
+        }),
+      });
+      setSubModal({ item, lang, loading: false, results: d.results || [], providersReady: d.providersReady, notes: d.notes || [] });
+    } catch (e) {
+      setSubModal({ item, lang, loading: false, results: [], providersReady: true, notes: [e.message] });
+    }
+    setBusy('');
+  }
+
+  async function downloadSub(cand) {
+    if (!subModal) return;
+    setBusy(`Downloading & cleaning ${cand.language.toUpperCase()} subtitle...`);
+    try {
+      const d = await apiFetch('/api/subtitles/download', {
+        method: 'POST',
+        body: JSON.stringify({ candidate: cand, videoPath: subModal.item.filePath || '', title: subModal.item.title }),
+      });
+      const removed = d.cleaned?.removedCues || 0;
+      flash(d.savedPath ? `Saved ${d.savedPath} (cleaned ${removed} ad/credit cues)` : `Downloaded & cleaned ${removed} ad/credit cues`);
+      setSubModal(null);
+      loadCore();
+    } catch (e) { flash(e.message); }
+    setBusy('');
   }
 
   async function grabRelease(rel, shelfSlug) {
@@ -522,9 +568,12 @@ export default function App() {
               <Search size={13} /> Search <span className="kbd">⌘K</span>
             </button>
             <button className="btn o xs" type="button" onClick={async () => {
-              const d = await apiFetch('/api/scan', { method: 'POST' });
-              flash(`Scanned ${d.roots} root(s): ${d.files} file(s), notified ${d.serversNotified} server(s)`);
-              loadCore();
+              setBusy('Scanning root folders & notifying media servers...');
+              try {
+                const d = await apiFetch('/api/scan', { method: 'POST' });
+                flash(`Scanned ${d.roots} root(s): ${d.files} file(s), notified ${d.serversNotified} server(s)`);
+                loadCore();
+              } finally { setBusy(''); }
             }}>
               <HardDrive size={13} /> Scan
             </button>
@@ -534,6 +583,7 @@ export default function App() {
           </div>
         </div>
       </header>
+      {busy && <div className="top-prog" role="progressbar" aria-label={busy}><i /></div>}
 
       <div className="mob-nav" role="tablist" aria-label="Mobile navigation">
         {navItems.map((n) => (
@@ -562,7 +612,7 @@ export default function App() {
               {tab !== 'settings' && (
                 <button className="btn o xs" type="button" onClick={() => navigate('settings', { sub: 'migrate' })}>Migrate Radarr/Sonarr</button>
               )}
-              <a className="btn o xs" href="https://flickarr.com/" target="_blank" rel="noopener">Docs <ExternalLink size={12} /></a>
+              <a className="btn o xs" href="https://flickarr.com/docs/" target="_blank" rel="noopener">Docs <ExternalLink size={12} /></a>
             </div>
           </div>
 
@@ -742,7 +792,12 @@ export default function App() {
               )}
 
               {discLoading ? (
-                <div className="card"><div className="empty">Loading live catalog from FlickLedger Open API...</div></div>
+                <div className="card">
+                  <div className="card-body">
+                    <div className="mmeta">Loading live catalog from FlickLedger Open API...</div>
+                    <div className="prog indet" style={{ marginTop: 8 }}><i /></div>
+                  </div>
+                </div>
               ) : (
                 <div className="mgrid">
                   {discItems.map((item) => {
@@ -818,7 +873,21 @@ export default function App() {
               <div className="card">
                 <div className="exh-h">
                   <span>MONITORED COLLECTION · {libShelf.toUpperCase()}</span>
-                  <span>{filteredLib.length} TITLES</span>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <span>{filteredLib.length} TITLES</span>
+                    {filteredLib.length > 0 && (
+                      <button className="btn bad xs" type="button" onClick={async () => {
+                        const label = libShelf === 'all' ? 'ALL library items' : `all items in "${libShelf}"`;
+                        if (!window.confirm(`Remove ${label} from FlickArr DB? (Video files on disk are NOT deleted.)`)) return;
+                        setBusy(`Clearing ${label}...`);
+                        try {
+                          const d = await apiFetch('/api/library/clear', { method: 'POST', body: JSON.stringify({ shelf: libShelf }) });
+                          flash(`Removed ${d.removed} tracked titles from DB`);
+                          loadCore();
+                        } finally { setBusy(''); }
+                      }}><Trash2 size={11} /> Clear {libShelf === 'all' ? 'All' : libShelf}</button>
+                    )}
+                  </div>
                 </div>
                 {filteredLib.length === 0 ? (
                   <div className="empty">No titles in this shelf yet. Add titles from Discover or import your existing Radarr/Sonarr library.</div>
@@ -848,6 +917,7 @@ export default function App() {
                             <td><span className={`tag ${it.status === 'available' ? 'ok' : 'warn'}`}>{it.status}</span></td>
                             <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                               <button className="btn o xs" type="button" onClick={() => openReleaseSearch(it)}><Search size={12} /> Releases</button>{' '}
+                              <button className="btn o xs" type="button" onClick={() => openSubSearch(it)} title="Hunt & Clean Subtitles"><Subtitles size={12} /> Subs</button>{' '}
                               <button className="btn bad xs" type="button" onClick={async () => {
                                 await apiFetch(`/api/library/${it.id}`, { method: 'DELETE' });
                                 flash(`Removed "${it.title}"`);
@@ -984,9 +1054,12 @@ export default function App() {
                       </div>
                       <div style={{ display: 'flex', gap: 6 }}>
                         <button className="btn o xs" type="button" onClick={async () => {
-                          const d = await apiFetch(`/api/lists/${l.id}/sync`, { method: 'POST' });
-                          flash(`Synced ${d.added} titles from "${l.name}"`);
-                          reloadAll();
+                          setBusy(`Syncing "${l.name}"...`);
+                          try {
+                            const d = await apiFetch(`/api/lists/${l.id}/sync`, { method: 'POST' });
+                            flash(`Synced ${d.added} titles from "${l.name}"`);
+                            reloadAll();
+                          } finally { setBusy(''); }
                         }}><RefreshCw size={12} /> Sync Now</button>
                         <button className="btn bad xs" type="button" onClick={async () => {
                           await apiFetch(`/api/lists/${l.id}`, { method: 'DELETE' });
@@ -1060,6 +1133,7 @@ export default function App() {
               servers={servers}
               reloadAll={reloadAll}
               flash={flash}
+              setBusy={setBusy}
             />
           )}
         </div>
@@ -1227,7 +1301,10 @@ export default function App() {
             </div>
             <div className="card-body">
               {releaseModal.loading ? (
-                <div className="empty">Querying Torznab / Prowlarr indexers and scoring candidates...</div>
+                <div>
+                  <div className="mmeta">Querying Torznab / Prowlarr indexers and scoring candidates...</div>
+                  <div className="prog indet" style={{ marginTop: 8 }}><i /></div>
+                </div>
               ) : releaseModal.indexerCount === 0 ? (
                 <div className="empty">
                   No indexers configured yet. Add a Torznab / Prowlarr indexer in{' '}
@@ -1261,6 +1338,70 @@ export default function App() {
         </div>
       )}
 
+      {/* SUBTITLE HUNTER MODAL */}
+      {subModal && (
+        <div className="modal-bg" onClick={() => setSubModal(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="exh-h">
+              <span>SUBTITLES · {subModal.item.title}</span>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <select className="sel" style={{ minHeight: 28, padding: '2px 8px', fontSize: 12 }} value={subModal.lang} onChange={(e) => openSubSearch(subModal.item, e.target.value)}>
+                  <option value="en">English (en)</option>
+                  <option value="es">Spanish (es)</option>
+                  <option value="fr">French (fr)</option>
+                  <option value="de">German (de)</option>
+                  <option value="ja">Japanese (ja)</option>
+                  <option value="ko">Korean (ko)</option>
+                  <option value="tl">Filipino (tl)</option>
+                  <option value="zh">Chinese (zh)</option>
+                </select>
+                <button className="btn o xs" type="button" onClick={() => setSubModal(null)}><X size={13} /></button>
+              </div>
+            </div>
+            <div className="card-body">
+              {subModal.loading ? (
+                <div>
+                  <div className="mmeta">Computing moviehash &amp; searching subtitle providers...</div>
+                  <div className="prog indet" style={{ marginTop: 8 }}><i /></div>
+                </div>
+              ) : !subModal.providersReady ? (
+                <div className="empty">
+                  Add a free OpenSubtitles or SubDL API key in{' '}
+                  <button className="btn o xs" type="button" onClick={() => { setSubModal(null); navigate('settings', { sub: 'subtitles' }); }}>Settings → Subtitles &amp; Cleaner</button>.
+                </div>
+              ) : subModal.results.length === 0 ? (
+                <div className="empty">
+                  No matching {subModal.lang.toUpperCase()} subtitles returned.
+                  {subModal.notes?.length > 0 && <div className="mmeta" style={{ marginTop: 6 }}>{subModal.notes.join(' · ')}</div>}
+                </div>
+              ) : (
+                <ul className="list">
+                  {subModal.results.slice(0, 15).map((c, i) => (
+                    <li key={i}>
+                      <div className="list-main">
+                        <div className="list-title" style={{ fontSize: 13 }}>{c.releaseName}</div>
+                        <div className="list-sub" style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 4 }}>
+                          <span className="tag acc">{c.provider}</span>
+                          <span className="tag">{c.language}</span>
+                          {c.hashMatch && <span className="tag ok">EXACT HASH MATCH</span>}
+                          {c.forced && <span className="tag warn">FORCED</span>}
+                          {c.hearingImpaired && <span className="tag">HI/SDH</span>}
+                          <span className="tag">Score {c.score}</span>
+                        </div>
+                      </div>
+                      <button className="btn acc xs" type="button" onClick={() => downloadSub(c)}>
+                        <Download size={12} /> Download &amp; Clean
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {busy && <div className="busy-pill" role="status"><span className="busy-dot" />{busy}</div>}
       {toast && <div className="toast" role="status">{toast}</div>}
     </>
   );

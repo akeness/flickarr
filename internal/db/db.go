@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/akeness/flickarr/internal/parser"
+	"github.com/akeness/flickarr/internal/subtitles"
 	_ "modernc.org/sqlite"
 )
 
@@ -491,6 +492,21 @@ func (s *Store) DeleteLibraryItem(id int64) error {
 	return err
 }
 
+func (s *Store) ClearLibrary(shelfSlug string) (int64, error) {
+	var res sql.Result
+	var err error
+	if shelfSlug != "" && shelfSlug != "all" {
+		res, err = s.DB.Exec(`DELETE FROM library_items WHERE shelf_slug = ?`, shelfSlug)
+	} else {
+		res, err = s.DB.Exec(`DELETE FROM library_items`)
+	}
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	return n, nil
+}
+
 func (s *Store) ToggleMonitored(id int64, monitored bool) error {
 	m := 0
 	if monitored {
@@ -762,6 +778,27 @@ func (s *Store) SaveNamingSettings(n NamingSettings) (NamingSettings, error) {
 		ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json, updated_at=excluded.updated_at
 	`, string(raw), time.Now().UnixMilli())
 	return n, err
+}
+
+func (s *Store) GetSubtitleSettings() subtitles.Settings {
+	def := subtitles.DefaultSettings()
+	var raw string
+	if err := s.DB.QueryRow(`SELECT value_json FROM app_settings WHERE key = 'subtitles'`).Scan(&raw); err == nil {
+		_ = json.Unmarshal([]byte(raw), &def)
+	}
+	return def
+}
+
+func (s *Store) SaveSubtitleSettings(cfg subtitles.Settings) (subtitles.Settings, error) {
+	raw, err := json.Marshal(cfg)
+	if err != nil {
+		return cfg, err
+	}
+	_, err = s.DB.Exec(`
+		INSERT INTO app_settings (key, value_json, updated_at) VALUES ('subtitles', ?, ?)
+		ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json, updated_at=excluded.updated_at
+	`, string(raw), time.Now().UnixMilli())
+	return cfg, err
 }
 
 func (s *Store) ListIndexers() []Indexer {

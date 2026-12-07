@@ -308,8 +308,35 @@ button, input, select { font: inherit; color: inherit; }
 .thumb { width: 34px; height: 50px; border-radius: 3px; object-fit: cover; border: 1px solid var(--line); background: var(--bg2); }
 .row-title { display: flex; align-items: center; gap: 10px; }
 
-.prog { height: 5px; border-radius: 2px; background: var(--bg2); overflow: hidden; margin-top: 6px; border: 1px solid var(--line); }
-.prog > i { display: block; height: 100%; background: var(--acc); }
+.prog { height: 5px; border-radius: 2px; background: var(--bg2); overflow: hidden; margin-top: 6px; border: 1px solid var(--line); position: relative; }
+.prog > i { display: block; height: 100%; background: var(--acc); transition: width 0.25s ease; }
+.prog.indet > i {
+  width: 38%; position: absolute; left: 0; top: 0; bottom: 0;
+  animation: slideProg 1.15s ease-in-out infinite;
+}
+.top-prog {
+  position: fixed; top: 56px; left: 0; right: 0; height: 3px; z-index: 50;
+  background: color-mix(in srgb, var(--acc) 18%, transparent); overflow: hidden; pointer-events: none;
+}
+.top-prog > i {
+  display: block; height: 100%; width: 35%; background: var(--acc);
+  animation: slideProg 1.05s ease-in-out infinite;
+}
+@keyframes slideProg {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(320%); }
+}
+.busy-pill {
+  position: fixed; left: 18px; bottom: 18px; z-index: 80;
+  background: var(--card); color: var(--fg); border: 1px solid var(--acc);
+  padding: 8px 12px; border-radius: var(--r); font: 600 12px/1.2 var(--mono);
+  display: inline-flex; align-items: center; gap: 8px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+}
+.busy-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--acc);
+  animation: pulse 0.9s ease-in-out infinite;
+}
 
 /* Forms inside Settings */
 .form-stack { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg2) 25%, transparent); }

@@ -1,9 +1,52 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRightLeft, Check, Copy, Cpu, Download, Folder, HardDrive, History, Layers,
-  Plus, Radar, RefreshCw, RotateCcw, Save, Server, Shield, Sliders, Trash2, Zap,
+  Plus, Radar, RefreshCw, RotateCcw, Save, Server, Shield, Sliders, Sparkles,
+  Subtitles, Trash2, Zap,
 } from 'lucide-react';
 import { apiFetch, fmtBytes, timeAgo } from './api.js';
+
+const SUB_LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'es', name: 'Spanish' },
+  { code: 'fr', name: 'French' },
+  { code: 'de', name: 'German' },
+  { code: 'ja', name: 'Japanese' },
+  { code: 'ko', name: 'Korean' },
+  { code: 'zh', name: 'Chinese' },
+  { code: 'pt', name: 'Portuguese' },
+  { code: 'it', name: 'Italian' },
+  { code: 'tl', name: 'Filipino / Tagalog' },
+  { code: 'id', name: 'Indonesian' },
+  { code: 'ar', name: 'Arabic' },
+  { code: 'hi', name: 'Hindi' },
+  { code: 'ru', name: 'Russian' },
+  { code: 'nl', name: 'Dutch' },
+  { code: 'sv', name: 'Swedish' },
+];
+
+const SAMPLE_DIRTY_SRT = `1
+00:00:01,000 --> 00:00:04,000
+Advertise your product or brand here
+contact www.OpenSubtitles.org today
+
+2
+00:00:05,000 --> 00:00:07,500
+[door slams]
+JOHN: We need to leave now.
+
+3
+00:00:08,000 --> 00:00:10,000
+♪ dramatic music playing ♪
+
+4
+00:00:11,000 --> 00:00:13,500
+Everything is ready.
+
+5
+00:00:14,000 --> 00:00:17,000
+Synced and corrected by SceneGroup - Downloaded from YTS.mx
+`;
 
 const SHELF_TEMPLATES = [
   { slug: 'animated-movies', name: 'Animated Films (Pixar/Disney)', mediaType: 'movie', originCountries: '', originalLanguage: '', genres: 'Animation', rootPath: '/media/animated-movies', qualityProfile: 'balanced-1080p', downloadCategory: 'flickarr-animated', priority: 18 },
@@ -20,15 +63,16 @@ const SUBTABS = [
   { id: 'profiles', label: 'Quality & Size Limits', Icon: Sliders },
   { id: 'rules', label: 'Release Rules', Icon: Shield },
   { id: 'shelves', label: 'Shelves & Routing', Icon: Layers },
+  { id: 'subtitles', label: 'Subtitles & Cleaner', Icon: Subtitles },
   { id: 'media', label: 'Media & Naming', Icon: Folder },
   { id: 'integrations', label: 'Integrations & Detect', Icon: Server },
   { id: 'migrate', label: 'Migrate Radarr/Sonarr', Icon: ArrowRightLeft },
-  { id: 'system', label: 'System', Icon: Cpu },
+  { id: 'system', label: 'System & Updates', Icon: Cpu },
 ];
 
 export default function SettingsView({
   subtab, setSubtab, dash, profiles, shelves, indexers, clients, roots, servers,
-  reloadAll, flash,
+  reloadAll, flash, setBusy,
 }) {
   const activeSub = SUBTABS.some((s) => s.id === subtab) ? subtab : 'profiles';
 
@@ -82,18 +126,86 @@ export default function SettingsView({
   const [migBusy, setMigBusy] = useState(false);
   const [migSummary, setMigSummary] = useState(null);
 
+  // Subtitles settings & live cleaner sandbox
+  const [subCfg, setSubCfg] = useState(null);
+  const [subCustomText, setSubCustomText] = useState('');
+  const [subSample, setSubSample] = useState(SAMPLE_DIRTY_SRT);
+  const [subCleanRes, setSubCleanRes] = useState(null);
+  const [subBusy, setSubBusy] = useState(false);
+
   // Updates, rollback & DB backups state
   const [updStatus, setUpdStatus] = useState(null);
   const [updBusy, setUpdBusy] = useState(false);
   const [restartingMsg, setRestartingMsg] = useState('');
 
+  useEffect(() => {
+    if (activeSub === 'subtitles' && !subCfg) {
+      apiFetch('/api/settings/subtitles').then((d) => {
+        if (d.settings) {
+          setSubCfg(d.settings);
+          setSubCustomText((d.settings.customBlockedPhrases || []).join(', '));
+        }
+      }).catch(() => {});
+    }
+  }, [activeSub, subCfg]);
+
+  async function saveSubSettings(e) {
+    e?.preventDefault();
+    if (!subCfg) return;
+    setSubBusy(true);
+    setBusy?.('Saving subtitle settings...');
+    try {
+      const payload = {
+        ...subCfg,
+        customBlockedPhrases: subCustomText.split(',').map((x) => x.trim()).filter(Boolean),
+      };
+      const d = await apiFetch('/api/settings/subtitles', { method: 'PUT', body: JSON.stringify(payload) });
+      setSubCfg(d.settings);
+      flash('Saved subtitle settings');
+    } catch (err) { flash(err.message); }
+    setSubBusy(false);
+    setBusy?.('');
+  }
+
+  async function runSubCleanTest() {
+    setSubBusy(true);
+    try {
+      const d = await apiFetch('/api/subtitles/clean', {
+        method: 'POST',
+        body: JSON.stringify({
+          text: subSample,
+          removeAds: subCfg?.autoCleanAds ?? true,
+          stripHi: subCfg?.stripHi ?? false,
+          normalizeUtf8: subCfg?.normalizeUtf8 ?? true,
+          customBlockedPhrases: subCustomText.split(',').map((x) => x.trim()).filter(Boolean),
+        }),
+      });
+      setSubCleanRes(d.result);
+    } catch (err) { flash(err.message); }
+    setSubBusy(false);
+  }
+
+  async function runBatchCleanLibrary() {
+    setSubBusy(true);
+    setBusy?.('Scanning & cleaning library .srt files...');
+    try {
+      const d = await apiFetch('/api/subtitles/clean-library', { method: 'POST' });
+      const r = d.report || {};
+      flash(`Scanned ${r.filesScanned || 0} .srt files · cleaned ${r.filesCleaned || 0} (${r.cuesRemoved || 0} ads/credits removed) · pruned ${r.filesPruned || 0}`);
+    } catch (err) { flash(err.message); }
+    setSubBusy(false);
+    setBusy?.('');
+  }
+
   const loadUpdates = async (force = false) => {
     setUpdBusy(true);
+    setBusy?.('Checking GitHub Releases...');
     try {
       const d = await apiFetch(`/api/system/updates${force ? '?refresh=1' : ''}`);
       if (d.status) setUpdStatus(d.status);
     } catch (err) { flash(err.message); }
     setUpdBusy(false);
+    setBusy?.('');
   };
 
   useEffect(() => {
@@ -270,11 +382,13 @@ export default function SettingsView({
 
   async function runDetect() {
     setDetecting(true);
+    setBusy?.('Scanning localhost, Docker & LAN for media apps...');
     try {
       const d = await apiFetch('/api/system/detect', { method: 'POST' });
       setDetectRes(d);
     } catch (err) { flash(err.message); }
     setDetecting(false);
+    setBusy?.('');
   }
 
   function applyDetected(svc) {
@@ -308,6 +422,7 @@ export default function SettingsView({
 
   async function runMigrate(dryRun) {
     setMigBusy(true);
+    setBusy?.(dryRun ? `Previewing ${mig.kind} library...` : `Importing full ${mig.kind} library...`);
     try {
       const d = await apiFetch('/api/migrate/arr', {
         method: 'POST',
@@ -320,6 +435,7 @@ export default function SettingsView({
       }
     } catch (err) { flash(err.message); }
     setMigBusy(false);
+    setBusy?.('');
   }
 
   return (
@@ -631,7 +747,132 @@ export default function SettingsView({
         </div>
       )}
 
-      {/* 4. MEDIA MANAGEMENT & NAMING */}
+      {/* 4. SUBTITLES & AD/CREDIT CLEANER */}
+      {activeSub === 'subtitles' && subCfg && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="card">
+            <div className="exh-h">
+              <span>LANGUAGES, KEEP POLICY &amp; AUTO-CLEANER</span>
+              <button className="btn o xs" type="button" disabled={subBusy} onClick={runBatchCleanLibrary}>
+                <Sparkles size={12} /> {subBusy ? 'Cleaning...' : 'Clean Existing Library .srt Files'}
+              </button>
+            </div>
+            <form className="card-body" onSubmit={saveSubSettings} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <div className="kick" style={{ marginBottom: 8 }}>Wanted Languages (Click to toggle — kept in sidecar .srt files)</div>
+                <div className="bar" style={{ marginBottom: 0 }}>
+                  {SUB_LANGUAGES.map((l) => {
+                    const on = (subCfg.languages || []).includes(l.code);
+                    return (
+                      <button
+                        key={l.code}
+                        type="button"
+                        className={`chip ${on ? 'on' : ''}`}
+                        onClick={() => {
+                          const cur = subCfg.languages || [];
+                          const next = on ? cur.filter((x) => x !== l.code) : [...cur, l.code];
+                          setSubCfg({ ...subCfg, languages: next.length ? next : ['en'] });
+                        }}
+                      >
+                        {on && <Check size={11} />} {l.name} ({l.code})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid-2" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div className="kick">Hunting &amp; Keep Rules</div>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5 }}>
+                    <input type="checkbox" checked={!!subCfg.includeForced} onChange={(e) => setSubCfg({ ...subCfg, includeForced: e.target.checked })} />
+                    Also grab Forced subtitles (foreign dialogue scenes)
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5 }}>
+                    <input type="checkbox" checked={!!subCfg.skipIfPresent} onChange={(e) => setSubCfg({ ...subCfg, skipIfPresent: e.target.checked })} />
+                    Skip hunting when language sidecar is already present
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5 }}>
+                    <input type="checkbox" checked={!!subCfg.pruneExtraSidecars} onChange={(e) => setSubCfg({ ...subCfg, pruneExtraSidecars: e.target.checked })} />
+                    Prune extra unwanted-language .srt sidecars on batch clean
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5 }}>
+                    <input type="checkbox" checked={!!subCfg.preferHi} onChange={(e) => setSubCfg({ ...subCfg, preferHi: e.target.checked })} />
+                    Prefer Hearing-Impaired (HI / SDH) releases
+                  </label>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div className="kick">Auto-Clean Subtitle Text</div>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5 }}>
+                    <input type="checkbox" checked={!!subCfg.autoCleanAds} onChange={(e) => setSubCfg({ ...subCfg, autoCleanAds: e.target.checked })} />
+                    Remove promotional ads, URLs &amp; release credits automatically
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5 }}>
+                    <input type="checkbox" checked={!!subCfg.stripHi} onChange={(e) => setSubCfg({ ...subCfg, stripHi: e.target.checked })} />
+                    Strip HI/SDH tags (<code>[door slams]</code>, <code>♪</code>, <code>JOHN:</code>)
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5 }}>
+                    <input type="checkbox" checked={!!subCfg.normalizeUtf8} onChange={(e) => setSubCfg({ ...subCfg, normalizeUtf8: e.target.checked })} />
+                    Normalize encoding to clean UTF-8 (fixes garbled TV accents)
+                  </label>
+                </div>
+              </div>
+
+              <div className="field">
+                <label>Extra Custom Blocked Phrases (comma-separated)</label>
+                <input className="in mono" value={subCustomText} onChange={(e) => setSubCustomText(e.target.value)} placeholder="e.g. MyPromoSite, Join our Telegram" />
+              </div>
+
+              <div style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+                <div className="kick" style={{ marginBottom: 8 }}>Subtitle Providers (Free API Keys — Hash-First Exact Sync Matching)</div>
+                <div className="form-row">
+                  <div className="field">
+                    <label>OpenSubtitles.com API Key (MovieHash + IMDb)</label>
+                    <input className="in mono" type="password" value={subCfg.openSubtitlesApiKey || ''} onChange={(e) => setSubCfg({ ...subCfg, openSubtitlesApiKey: e.target.value })} placeholder="Paste OpenSubtitles REST API key" />
+                  </div>
+                  <div className="field">
+                    <label>SubDL API Key (Great for K-Drama, Anime &amp; Global)</label>
+                    <input className="in mono" type="password" value={subCfg.subdlApiKey || ''} onChange={(e) => setSubCfg({ ...subCfg, subdlApiKey: e.target.value })} placeholder="Paste SubDL API key" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <button className="btn acc" type="submit" disabled={subBusy}><Save size={14} /> Save Subtitle Settings</button>
+              </div>
+              {subBusy && <div className="prog indet"><i /></div>}
+            </form>
+          </div>
+
+          <div className="card">
+            <div className="exh-h">
+              <span>LIVE SUBTITLE AD &amp; CREDIT CLEANER SANDBOX</span>
+              <button className="btn xs" type="button" onClick={runSubCleanTest}><Sparkles size={12} /> Clean &amp; Preview Diff</button>
+            </div>
+            <div className="card-body">
+              <div className="grid-2">
+                <div className="field">
+                  <label>Input .srt (Paste any subtitle to test)</label>
+                  <textarea className="in mono" rows={11} style={{ width: '100%', resize: 'vertical' }} value={subSample} onChange={(e) => setSubSample(e.target.value)} />
+                </div>
+                <div className="field">
+                  <label>Cleaned Output {subCleanRes ? `(Kept ${subCleanRes.keptCues}/${subCleanRes.originalCues} · Removed ${subCleanRes.removedCues})` : ''}</label>
+                  <textarea className="in mono" rows={11} style={{ width: '100%', resize: 'vertical' }} readOnly value={subCleanRes ? subCleanRes.cleaned : 'Click "Clean & Preview Diff" to inspect removed promo ads, release credits, and optional HI tags.'} />
+                </div>
+              </div>
+              {subCleanRes?.removedSamples?.length > 0 && (
+                <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                  <span className="tag bad">Removed Cues:</span>
+                  {subCleanRes.removedSamples.map((s, i) => <span key={i} className="tag">{s}</span>)}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. MEDIA MANAGEMENT & NAMING */}
       {activeSub === 'media' && (
         <div className="grid-2">
           <div className="card">
@@ -914,6 +1155,12 @@ export default function SettingsView({
                 <ArrowRightLeft size={13} /> Import Full Library
               </button>
             </div>
+            {migBusy && (
+              <div style={{ marginTop: 12 }}>
+                <div className="mmeta">Reading {mig.kind} library from {mig.url}...</div>
+                <div className="prog indet"><i /></div>
+              </div>
+            )}
 
             {migSummary && (
               <div style={{ marginTop: 16, padding: 14, border: '1px solid var(--line)', borderRadius: 'var(--r)', background: 'var(--bg)' }}>
@@ -941,6 +1188,13 @@ export default function SettingsView({
           {restartingMsg && (
             <div className="notice" style={{ borderLeftColor: 'var(--ok)' }}>
               <strong>{restartingMsg}</strong>
+              <div className="prog indet" style={{ marginTop: 8 }}><i /></div>
+            </div>
+          )}
+          {updBusy && !restartingMsg && (
+            <div className="notice">
+              <strong>Contacting GitHub Releases / preparing verified update...</strong>
+              <div className="prog indet" style={{ marginTop: 8 }}><i /></div>
             </div>
           )}
 
@@ -1039,11 +1293,25 @@ export default function SettingsView({
             </div>
 
             <div className="card">
-              <div className="exh-h"><span>ENGINE RUNTIME &amp; SPECIFICATION</span><span>v{dash?.version || '0.2.2'}</span></div>
+              <div className="exh-h"><span>ENGINE RUNTIME &amp; START FRESH</span><span>v{dash?.version || '0.3.0'}</span></div>
               <ul className="list">
                 <li><div className="list-main"><div className="list-title">FlickArr Engine</div><div className="list-sub">Go 1.24 static binary · Pure-Go SQLite WAL · Real-time SSE · {updStatus?.arch || 'linux/amd64'}</div></div><span className="tag ok">ONLINE</span></li>
                 <li><div className="list-main"><div className="list-title">Catalog Provider</div><div className="list-sub">{dash?.flickLedgerUrl || 'https://flickledger.com'} (26 Open Lists + Faceted Global Discover)</div></div><span className="tag acc">NATIVE</span></li>
                 <li><div className="list-main"><div className="list-title">Local Service Auto-Detect</div><div className="list-sub">{dash?.autoDetectEnabled ? 'Enabled (scans localhost, Docker host, Compose DNS, LAN UDP)' : 'Disabled via FLICKARR_DISABLE_AUTODETECT=true'}</div></div><span className={`tag ${dash?.autoDetectEnabled ? 'ok' : 'warn'}`}>{dash?.autoDetectEnabled ? 'ENABLED' : 'DEMO SAFE'}</span></li>
+                <li>
+                  <div className="list-main">
+                    <div className="list-title">Start Fresh · Clear Library (DB Only)</div>
+                    <div className="list-sub">Removes all tracked movies &amp; TV from FlickArr DB. Disk files, settings, profiles, and shelves stay untouched.</div>
+                  </div>
+                  <button className="btn bad xs" type="button" onClick={async () => {
+                    if (!window.confirm('Clear all tracked Movies & TV from FlickArr database? (Disk files and Settings are NOT touched.)')) return;
+                    setBusy?.('Clearing library database...');
+                    const d = await apiFetch('/api/library/clear', { method: 'POST', body: JSON.stringify({ shelf: 'all' }) });
+                    setBusy?.('');
+                    flash(`Cleared ${d.removed} tracked items from library DB`);
+                    reloadAll();
+                  }}><Trash2 size={12} /> Clear Library</button>
+                </li>
               </ul>
             </div>
           </div>

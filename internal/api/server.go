@@ -22,6 +22,7 @@ import (
 	"github.com/akeness/flickarr/internal/migrate"
 	"github.com/akeness/flickarr/internal/parser"
 	"github.com/akeness/flickarr/internal/scanner"
+	"github.com/akeness/flickarr/internal/subtitles"
 	"github.com/akeness/flickarr/internal/updater"
 	"github.com/akeness/flickarr/web"
 )
@@ -65,10 +66,18 @@ func (s *Server) routes() {
 
 	// Unified Movies + TV + Anime Library & Shelves
 	s.mux.HandleFunc("/api/library", s.handleLibrary)
+	s.mux.HandleFunc("/api/library/clear", s.handleLibraryClear)
 	s.mux.HandleFunc("/api/library/", s.handleLibraryItem)
 	s.mux.HandleFunc("/api/shelves", s.handleShelves)
 	s.mux.HandleFunc("/api/shelves/match", s.handleShelfMatch)
 	s.mux.HandleFunc("/api/shelves/", s.handleShelfItem)
+
+	// Built-In Subtitles Engine & Ad/Credit Cleaner
+	s.mux.HandleFunc("/api/settings/subtitles", s.handleSubtitleSettings)
+	s.mux.HandleFunc("/api/subtitles/clean", s.handleSubtitleClean)
+	s.mux.HandleFunc("/api/subtitles/search", s.handleSubtitleSearch)
+	s.mux.HandleFunc("/api/subtitles/download", s.handleSubtitleDownload)
+	s.mux.HandleFunc("/api/subtitles/clean-library", s.handleSubtitleCleanLibrary)
 
 	// Editable Quality Profiles, Release Rules & Explainable Parser/Scorer
 	s.mux.HandleFunc("/api/profiles", s.handleProfiles)
@@ -343,6 +352,144 @@ func (s *Server) handleLibrary(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
 	}
+}
+
+func (s *Server) handleLibraryClear(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+		return
+	}
+	var body struct {
+		Shelf string `json:"shelf"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	removed, err := s.Store.ClearLibrary(body.Shelf)
+	if err != nil {
+		writeJSON(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	scope := "all library items"
+	if body.Shelf != "" && body.Shelf != "all" {
+		scope = "shelf " + body.Shelf
+	}
+	s.Store.LogActivity("library", "Cleared "+scope, fmt.Sprintf("Removed %d tracked items from DB (disk files untouched)", removed))
+	s.Bus.Publish("library_updated", "Cleared library", map[string]any{"removed": removed})
+	writeJSON(w, 200, map[string]any{"ok": true, "removed": removed})
+}
+
+func (s *Server) handleSubtitleSettings(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case "GET":
+		writeJSON(w, 200, map[string]any{"ok": true, "settings": s.Store.GetSubtitleSettings()})
+	case "PUT", "POST":
+		var body subtitles.Settings
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]any{"error": "invalid json"})
+			return
+		}
+		saved, err := s.Store.SaveSubtitleSettings(body)
+		if err != nil {
+			writeJSON(w, 500, map[string]any{"error": err.Error()})
+			return
+		}
+		s.Store.LogActivity("system", "Subtitles Settings Saved", fmt.Sprintf("Languages: %s · Auto-clean ads: %v", strings.Join(saved.Languages, ", "), saved.AutoCleanAds))
+		writeJSON(w, 200, map[string]any{"ok": true, "settings": saved})
+	default:
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+	}
+}
+
+func (s *Server) handleSubtitleClean(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+		return
+	}
+	var body struct {
+		Text                 string   `json:"text"`
+		RemoveAds            bool     `json:"removeAds"`
+		StripHI              bool     `json:"stripHi"`
+		NormalizeUTF8        bool     `json:"normalizeUtf8"`
+		CustomBlockedPhrases []string `json:"customBlockedPhrases"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, 400, map[string]any{"error": "invalid json"})
+		return
+	}
+	res := subtitles.Clean(body.Text, subtitles.CleanOptions{
+		RemoveAds:            body.RemoveAds,
+		StripHI:              body.StripHI,
+		NormalizeUTF8:        body.NormalizeUTF8,
+		CustomBlockedPhrases: body.CustomBlockedPhrases,
+	})
+	writeJSON(w, 200, map[string]any{"ok": true, "result": res})
+}
+
+func (s *Server) handleSubtitleSearch(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+		return
+	}
+	var req subtitles.SearchRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, 400, map[string]any{"error": "invalid json"})
+		return
+	}
+	cfg := s.Store.GetSubtitleSettings()
+	configured := strings.TrimSpace(cfg.OpenSubtitlesAPIKey) != "" || strings.TrimSpace(cfg.SubDLAPIKey) != ""
+	results, notes := subtitles.Search(cfg, req)
+	writeJSON(w, 200, map[string]any{
+		"ok":                 true,
+		"providersReady":     configured,
+		"results":            results,
+		"notes":              notes,
+	})
+}
+
+func (s *Server) handleSubtitleDownload(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+		return
+	}
+	var body struct {
+		Candidate subtitles.Candidate `json:"candidate"`
+		VideoPath string              `json:"videoPath"`
+		Title     string              `json:"title"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, 400, map[string]any{"error": "invalid json"})
+		return
+	}
+	cfg := s.Store.GetSubtitleSettings()
+	savedPath, cleaned, err := subtitles.DownloadAndSave(cfg, body.Candidate, body.VideoPath)
+	if err != nil {
+		writeJSON(w, 400, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	label := body.Title
+	if label == "" {
+		label = body.Candidate.ReleaseName
+	}
+	s.Store.LogActivity("subtitles", "Subtitle Saved: "+label, fmt.Sprintf("%s (%s) · removed %d ad/credit cues", strings.ToUpper(body.Candidate.Language), body.Candidate.Provider, cleaned.RemovedCues))
+	writeJSON(w, 200, map[string]any{
+		"ok":        true,
+		"savedPath": savedPath,
+		"cleaned":   cleaned,
+	})
+}
+
+func (s *Server) handleSubtitleCleanLibrary(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+		return
+	}
+	cfg := s.Store.GetSubtitleSettings()
+	roots := []string{}
+	for _, rf := range s.Store.ListRootFolders() {
+		roots = append(roots, rf.Path)
+	}
+	rep := subtitles.BatchCleanRoots(cfg, roots)
+	s.Store.LogActivity("subtitles", "Library Subtitles Cleaned", fmt.Sprintf("Scanned %d .srt files · cleaned %d (%d cues removed) · pruned %d", rep.FilesScanned, rep.FilesCleaned, rep.CuesRemoved, rep.FilesPruned))
+	writeJSON(w, 200, map[string]any{"ok": true, "report": rep})
 }
 
 func (s *Server) handleLibraryItem(w http.ResponseWriter, r *http.Request) {

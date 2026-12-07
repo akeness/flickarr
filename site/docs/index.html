@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Documentation — FlickArr Unified Media Automation Engine</title>
+  <meta name="description" content="Complete operator guide for FlickArr: Docker & native Linux installation, Radarr/Sonarr migration, Shelves, Quality Profiles, Jellyfin Direct Play, Release Rules, Auto-Detect, Updates, Rollback, and REST/SSE API.">
+  <link rel="canonical" href="https://flickarr.com/docs/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FlickArr">
+  <meta property="og:title" content="FlickArr Documentation — Complete Operator Guide">
+  <meta property="og:description" content="Install, configure, migrate from Radarr/Sonarr, separate Anime/Pixar/K-Drama with Shelves, tune file size caps, and manage updates & rollbacks.">
+  <meta property="og:url" content="https://flickarr.com/docs/">
+  <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>(()=>{try{const t=localStorage.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch{}})()</script>
+  <style>
+    :root{--bg:#f4f3ef;--bg2:#ebe9e3;--fg:#111214;--mut:#5c5f66;--line:#d9d6ce;--card:#fbfaf8;--acc:#1d4fd8;--acc2:#e6ecfb;--ok:#0a7d3e;--okb:#e7f6ee;--bad:#c42b1c;--badb:#fdecea;--warn:#9a6700;--warnb:#fff6dc;--grid:rgba(17,18,20,.05);--dot:transparent;--r:4px;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;color-scheme:light}
+    [data-theme=dark]{--bg:#0b0c0e;--bg2:#141619;--fg:#ecedef;--mut:#8f949c;--line:#24272c;--card:#101215;--acc:#8fb0ff;--acc2:#141d33;--ok:#3ecf7a;--okb:#0e2a1a;--bad:#ff6b5e;--badb:#331513;--warn:#f0c04a;--warnb:#2e260f;--grid:rgba(255,255,255,.035);--dot:rgba(255,255,255,.07);color-scheme:dark}
+    *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;overflow-x:clip;scroll-behavior:smooth}
+    body{margin:0;overflow-x:clip;color:var(--fg);font:15px/1.62 var(--sans);-webkit-font-smoothing:antialiased;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.5px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px,48px 48px,48px 48px;background-position:0 0,-1px -1px,-1px -1px}
+    a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+    code,pre{font-family:var(--mono)}
+    p code,li code,td code{background:var(--bg2);border:1px solid var(--line);padding:1px 5px;border-radius:3px;font-size:13px}
+    .w{max-width:1120px;margin:0 auto;padding:0 16px}
+
+    header{border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:saturate(180%) blur(8px);z-index:20}
+    header .w{display:flex;align-items:center;gap:12px;height:56px}
+    .logo{font-weight:750;font-size:19px;color:var(--fg);letter-spacing:-.035em;display:flex;align-items:center;min-height:44px;white-space:nowrap}
+    .logo:hover{text-decoration:none}
+    .bm-w{font-weight:750;font-size:19px;letter-spacing:-.035em;line-height:1}
+    .bm-w b{font-weight:850;color:var(--acc)}
+    .bm-dot{display:inline-block;width:5px;height:5px;border-radius:1px;background:var(--acc);margin-left:2px;vertical-align:baseline}
+    .tl{font:13px/1 var(--mono);color:var(--mut);letter-spacing:.02em;white-space:nowrap}
+    @media(max-width:900px){.tl{display:none}}
+    nav{margin-left:auto;display:flex;gap:3px;align-items:center}
+    nav>a{color:var(--mut);padding:0 9px;border-radius:4px;font-size:14.5px;min-height:44px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    nav>a:hover,nav>a.act{color:var(--fg);text-decoration:none}
+    nav>a.act{font-weight:650}
+    .mi{width:15px;height:15px;flex:none;color:var(--mut)}
+    nav>a:hover .mi,nav>a.act .mi{color:var(--acc)}
+    .tg{border:1px solid var(--line);background:transparent;color:var(--fg);width:38px;height:38px;border-radius:4px;cursor:pointer;display:grid;place-items:center;padding:0;margin-left:4px}
+    .tg:hover{border-color:var(--fg)}
+    .tg svg{width:16px;height:16px}
+    @media(max-width:680px){nav>a.h{display:none}}
+
+    .docs-shell{display:grid;grid-template-columns:235px minmax(0,1fr);gap:36px;padding:30px 0 72px;align-items:start}
+    @media(max-width:880px){.docs-shell{grid-template-columns:1fr;gap:20px}}
+    .toc{position:sticky;top:76px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+    @media(max-width:880px){.toc{position:static}}
+    .toc b{display:block;font:600 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:10px}
+    .toc a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;font-size:13.5px;color:var(--mut)}
+    .toc a:hover{background:var(--bg2);color:var(--fg);text-decoration:none}
+    .toc a span{font:600 11px/1 var(--mono);color:var(--acc);min-width:18px}
+
+    .doc-body{min-width:0;counter-reset:sec}
+    .kick{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 10px}
+    h1{font-size:clamp(28px,5vw,42px);line-height:1.08;letter-spacing:-.04em;margin:0 0 12px;font-weight:750}
+    .lead{font-size:16.5px;line-height:1.58;color:var(--mut);max-width:66ch;margin:0 0 24px}
+    section{scroll-margin-top:76px}
+    section h2{counter-increment:sec;font-weight:700;font-size:clamp(21px,2.6vw,26px);letter-spacing:-.03em;line-height:1.2;border-top:1px solid var(--line);padding-top:26px;margin:40px 0 14px}
+    section h2:before{content:counter(sec,decimal-leading-zero) " /";display:block;font:500 12px/1 var(--mono);letter-spacing:.08em;color:var(--acc);margin-bottom:8px}
+    h3{font-size:15.5px;font-weight:650;margin:20px 0 8px}
+    p{margin:0 0 12px}
+    ul,ol{margin:0 0 14px;padding-left:20px}
+    li{margin:5px 0}
+
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:14px 0 18px}
+    .exh-h{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font:600 11.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);background:color-mix(in srgb,var(--bg2) 55%,transparent)}
+    .tbl-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13.8px}
+    th{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);font:600 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--mut);background:color-mix(in srgb,var(--bg2) 45%,transparent)}
+    td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+    tr:last-child td{border-bottom:0}
+
+    .code-wrap{position:relative;border:1px solid var(--line);background:var(--bg2);border-radius:4px;padding:14px 16px;overflow-x:auto;font:13px/1.55 var(--mono);margin:10px 0 16px}
+    .code-wrap pre{margin:0}
+    .copy-b{position:absolute;top:9px;right:9px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 11px/1 var(--mono);padding:5px 8px;border-radius:4px;cursor:pointer}
+    .copy-b:hover{border-color:var(--fg)}
+
+    .note{border-left:3px solid var(--acc);padding:10px 15px;margin:14px 0 18px;font-size:14px;background:color-mix(in srgb,var(--card) 78%,transparent);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:var(--r)}
+    .note.warn{border-left-color:var(--warn)}
+    .tag{display:inline-flex;align-items:center;padding:3px 7px;border-radius:3px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 11px/1 var(--mono);text-transform:uppercase}
+    .tag.ok{background:var(--okb);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+    .tag.acc{background:var(--acc2);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 30%,transparent)}
+
+    footer{border-top:1px solid var(--line);padding:20px 0 28px;color:var(--mut);font:500 12px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.06em}
+    footer .w{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:center}
+    footer a{color:var(--mut)}footer a:hover{color:var(--fg)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="w">
+      <a class="logo" href="/" aria-label="FlickArr home">
+        <span class="bm-w">Flick<b>Arr</b><i class="bm-dot" aria-hidden="true"></i></span>
+      </a>
+      <span class="tl">docs · v0.3</span>
+      <nav aria-label="Primary">
+        <a href="/"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a>
+        <a href="/docs/" class="act"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Docs</a>
+        <a href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Live Demo</a>
+        <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>GitHub</a>
+        <button class="tg" id="themeBtn" type="button" aria-label="Toggle theme" title="Toggle light or dark theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="w">
+    <div class="docs-shell">
+      <aside class="toc" aria-label="Documentation chapters">
+        <b>Operator Guide</b>
+        <a href="#install"><span>01</span> Installation &amp; Env</a>
+        <a href="#migrate"><span>02</span> Migrate Radarr / Sonarr</a>
+        <a href="#shelves"><span>03</span> Shelves &amp; Routing</a>
+        <a href="#profiles"><span>04</span> Quality &amp; Direct Play</a>
+        <a href="#rules"><span>05</span> Release Rules</a>
+        <a href="#discover"><span>06</span> Discover &amp; Live Search</a>
+        <a href="#requests"><span>07</span> Media Requests</a>
+        <a href="#integrations"><span>08</span> Integrations &amp; Detect</a>
+        <a href="#updates"><span>09</span> Updates &amp; Rollback</a>
+        <a href="#api"><span>10</span> REST &amp; SSE API</a>
+        <a href="#subtitles"><span>11</span> Subtitles &amp; Cleaner</a>
+      </aside>
+
+      <article class="doc-body">
+        <p class="kick">FlickArr v0.3 Documentation · MIT Open Source</p>
+        <h1>Complete Operator Guide</h1>
+        <p class="lead">Everything you need to install, migrate from Radarr/Sonarr, organize separate shelves (Anime, Pixar/Animated, Korean Cinema, 4K), enforce file-size guardrails, and manage in-app updates &amp; rollbacks.</p>
+
+        <!-- 01 INSTALLATION -->
+        <section id="install">
+          <h2>Installation &amp; Environment Variables</h2>
+          <p>FlickArr ships as a single ~28 MB multi-arch Docker image (<code>linux/amd64</code>, <code>linux/arm64</code>) <strong>and</strong> as a standalone ~11 MB static Linux binary with zero external dependencies (pure-Go SQLite WAL + embedded React UI).</p>
+
+          <h3>Option A — Docker Compose (Recommended for Home Servers)</h3>
+          <div class="code-wrap">
+            <button class="copy-b" type="button" data-copy="cCompose">Copy</button>
+            <pre id="cCompose">services:
+  flickarr:
+    image: ghcr.io/akeness/flickarr:latest
+    container_name: flickarr
+    restart: unless-stopped
+    ports:
+      - "8686:8686"
+    environment:
+      - TZ=UTC
+      - FLICKARR_PORT=8686
+      - FLICKARR_DATA_DIR=/config
+      - FLICKARR_FLICKLEDGER_URL=https://flickledger.com
+      # Optional: add your own TMDB API key for extended search fallback
+      # - FLICKARR_TMDB_API_KEY=your_tmdb_key
+    volumes:
+      - ./config:/config
+      - /path/to/media:/media</pre>
+          </div>
+          <p>Start with <code>docker compose up -d</code> and open <code>http://your-server:8686</code>. For atomic zero-copy hardlinks, mount your downloads and media library on the same filesystem volume.</p>
+
+          <h3>Option B — Native Linux Binary + systemd (Supports 1-Click In-App Updates &amp; Rollback)</h3>
+          <div class="code-wrap">
+            <button class="copy-b" type="button" data-copy="cNative">Copy</button>
+            <pre id="cNative">mkdir -p /opt/flickarr/bin /opt/flickarr/data
+curl -fsSL https://github.com/akeness/flickarr/releases/latest/download/flickarr-linux-amd64 \
+  -o /opt/flickarr/bin/flickarr
+chmod 755 /opt/flickarr/bin/flickarr
+
+# Optional: verify SHA-256 against SHA256SUMS from the same release
+# Create /etc/systemd/system/flickarr.service with Restart=always
+# Ensure the service user owns /opt/flickarr/bin so in-app updates work without root.</pre>
+          </div>
+
+          <div class="card">
+            <div class="exh-h"><span>ENVIRONMENT VARIABLES</span><span>CONFIGURATION</span></div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Variable</th><th>Default</th><th>Purpose</th></tr></thead>
+                <tbody>
+                  <tr><td><code>FLICKARR_PORT</code></td><td><code>8686</code></td><td>HTTP listen port.</td></tr>
+                  <tr><td><code>FLICKARR_DATA_DIR</code></td><td><code>./data</code></td><td>Directory holding <code>flickarr.db</code> (SQLite WAL) and automatic <code>backups/</code> snapshots.</td></tr>
+                  <tr><td><code>FLICKARR_FLICKLEDGER_URL</code></td><td><code>https://flickledger.com</code></td><td>Catalog &amp; Open Lists provider (zero API keys required).</td></tr>
+                  <tr><td><code>FLICKARR_TMDB_API_KEY</code></td><td><em>empty</em></td><td>Optional personal TMDB API key for fallback multi-search.</td></tr>
+                  <tr><td><code>FLICKARR_DISABLE_AUTODETECT</code></td><td><code>false</code></td><td>Set <code>true</code> on public/shared instances to disable local network scanning.</td></tr>
+                  <tr><td><code>FLICKARR_DISABLE_SELFUPDATE</code></td><td><code>false</code></td><td>Set <code>true</code> on public/shared instances to disable in-app binary switching.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 02 MIGRATION -->
+        <section id="migrate">
+          <h2>Migrating from Radarr &amp; Sonarr (1-Click, Read-Only)</h2>
+          <p>Switching from Radarr or Sonarr does not require manual exports or touching your existing apps. Open <strong>Settings → Migrate Radarr/Sonarr</strong> (<code>/settings/migrate</code>):</p>
+          <ol>
+            <li>Select <strong>Radarr v3 (Movies)</strong> or <strong>Sonarr v3 (TV &amp; Anime)</strong>.</li>
+            <li>Enter the instance URL (e.g. <code>http://127.0.0.1:7878</code> or <code>http://radarr:7878</code>).</li>
+            <li>Paste your API key from <em>Radarr/Sonarr → Settings → General</em>. <strong>Localhost shortcut:</strong> if running on the same host (<code>127.0.0.1</code>) with localhost authentication disabled, you can leave the API key blank and FlickArr authenticates strictly server-side without ever sending the key to the browser.</li>
+            <li>Click <strong>Preview Library (Dry Run)</strong> to inspect total titles, on-disk count, anime count, and root folders.</li>
+            <li>Click <strong>Import Full Library</strong> — preserves monitored state, existing on-disk status, genres, root folders, and automatically routes Sonarr <code>anime</code> series straight into the <strong>Anime</strong> shelf.</li>
+          </ol>
+          <div class="note"><strong>100% Non-Destructive:</strong> FlickArr only makes read-only <code>GET</code> calls to your existing Radarr/Sonarr. You can run FlickArr side-by-side and audit everything before retiring your legacy containers.</div>
+        </section>
+
+        <!-- 03 SHELVES -->
+        <section id="shelves">
+          <h2>Shelves &amp; Automatic Library Separation</h2>
+          <p>Instead of running separate Radarr/Sonarr containers for Anime, Pixar/Animated films, Korean Cinema, or 4K, FlickArr routes every title through priority-ordered <strong>Shelves</strong> (<code>/settings/shelves</code>).</p>
+          <p>Shelves are evaluated from <strong>lowest priority number to highest</strong>. The first matching shelf sets the title's <strong>Root Folder</strong>, <strong>Quality Profile</strong>, and <strong>Download Client Category</strong>.</p>
+
+          <div class="card">
+            <div class="exh-h"><span>EXAMPLE PRIORITY ROUTING</span><span>ZERO OVERLAP</span></div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Priority</th><th>Shelf</th><th>Auto-Match Rule</th><th>Root Folder</th><th>Example Titles</th></tr></thead>
+                <tbody>
+                  <tr><td><code>10</code></td><td><strong>Anime</strong> (Default)</td><td>Country <code>JP</code> / Lang <code>ja</code> + Genre <code>Animation</code></td><td><code>/media/anime</code></td><td>Naruto, One Piece, Frieren, Spirited Away</td></tr>
+                  <tr><td><code>18</code></td><td><strong>Animated Films</strong> (1-Click Template)</td><td>Type <code>movie</code> + Genre <code>Animation</code></td><td><code>/media/animated-movies</code></td><td>Toy Story, Inside Out, Spider-Verse, Shrek</td></tr>
+                  <tr><td><code>20</code></td><td><strong>Korean Cinema</strong> (1-Click Template)</td><td>Type <code>movie</code> + Country <code>KR</code></td><td><code>/media/korean-movies</code></td><td>Parasite, Oldboy, Decision to Leave</td></tr>
+                  <tr><td><code>22</code></td><td><strong>K-Drama</strong> (1-Click Template)</td><td>Type <code>tv</code> + Country <code>KR</code></td><td><code>/media/kdrama</code></td><td>Squid Game, Moving, Kingdom</td></tr>
+                  <tr><td><code>90</code></td><td><strong>Movies</strong> (Default Fallback)</td><td>Type <code>movie</code></td><td><code>/media/movies</code></td><td>Dune, Oppenheimer, Inception</td></tr>
+                  <tr><td><code>95</code></td><td><strong>TV Shows</strong> (Default Fallback)</td><td>Type <code>tv</code></td><td><code>/media/tv</code></td><td>Severance, Breaking Bad, The Bear</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p>Additional 1-click templates include <strong>4K Showcase</strong>, <strong>Kids &amp; Family</strong>, <strong>Documentaries</strong>, <strong>Indian / Bollywood</strong>, and <strong>European Cinema</strong> — or create any custom shelf using any ISO country code, language, and genre combination.</p>
+        </section>
+
+        <!-- 04 QUALITY PROFILES & DIRECT PLAY -->
+        <section id="profiles">
+          <h2>Quality Profiles, Jellyfin Direct Play &amp; File Size Limits</h2>
+          <p>Every quality profile in <strong>Settings → Quality &amp; Size Limits</strong> (<code>/settings/profiles</code>) is fully editable and cloneable in SQLite, with explicit <strong>Min/Max Movie GB</strong>, <strong>Min/Max Episode MB</strong>, and <strong>Max Season Pack GB</strong> download caps.</p>
+
+          <div class="card">
+            <div class="exh-h"><span>BUILT-IN PROFILES &amp; JELLYFIN DIRECT PLAY GUIDE</span><span>6 PRESETS</span></div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Profile</th><th>Movie Cap</th><th>Episode Cap</th><th>Jellyfin / Plex Direct Play</th><th>Best For</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Direct Play 1080p (H.264)</strong></td><td>0.8 – 14 GB</td><td>200 MB – 3 GB</td><td><span class="tag ok">~99% Direct Play</span></td><td>Zero CPU transcoding across all TVs, phones, browsers, Rokus &amp; Fire Sticks.</td></tr>
+                  <tr><td><strong>Balanced 1080p</strong></td><td>0.8 – 18 GB</td><td>200 MB – 3.5 GB</td><td><span class="tag ok">~92% Direct Play</span></td><td>Everyday library favoring clean 1080p WEB-DL &amp; BluRay (HEVC/H.264).</td></tr>
+                  <tr><td><strong>Compact HEVC / AV1</strong></td><td>0.4 – 6 GB</td><td>120 MB – 1.4 GB</td><td><span class="tag acc">Modern Devices</span></td><td>Smallest storage footprint; older TVs/iPhones without AV1 decode may transcode.</td></tr>
+                  <tr><td><strong>4K HDR / Dolby Vision</strong></td><td>4 – 45 GB</td><td>800 MB – 10 GB</td><td><span class="tag acc">4K HDR TVs</span></td><td>2160p DV/HDR10+ WEB-DL &amp; BluRay with Atmos / TrueHD audio.</td></tr>
+                  <tr><td><strong>4K Remux Archival</strong></td><td>15 – 120 GB</td><td>2 GB – 25 GB</td><td><span class="tag">Shield / Apple TV</span></td><td>Uncompressed archival BluRay Remuxes + lossless TrueHD / DTS-HD MA.</td></tr>
+                  <tr><td><strong>Anime Dual-Audio 1080p</strong></td><td>0.5 – 12 GB</td><td>150 MB – 3 GB</td><td><span class="tag ok">Modern Clients</span></td><td>Prioritizes Dual-Audio BluRay/WEB-DL encodes for Anime shelves.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="note"><strong>Jellyfin Direct Play Tip:</strong> Video codec isn't the only thing that triggers transcoding — lossless <code>TrueHD</code>/<code>DTS-HD</code> audio and image subtitles (<code>PGS</code>/<code>VobSub</code>) often force transcoding too. Plain <code>WEB-DL</code> releases in H.264/HEVC with <code>DDP5.1</code>/<code>AAC</code> audio and <code>.srt</code> subtitles Direct Play almost everywhere.</div>
+        </section>
+
+        <!-- 05 RELEASE RULES -->
+        <section id="rules">
+          <h2>Global Release Rules &amp; Guardrails</h2>
+          <p>Configure global filters in <strong>Settings → Release Rules</strong> (<code>/settings/rules</code>). Every Torznab/Newznab release returned during search is scored transparently against both the active Quality Profile and these rules:</p>
+          <ul>
+            <li><strong>Minimum Seeders:</strong> Automatically rejects low-seed dead torrents (default: <code>2</code>).</li>
+            <li><strong>Blocked Keywords / Groups:</strong> Comma-separated instant rejects (default: <code>CAM, HDCAM, TS, TELESYNC, KORSUB, HC, SAMPLE</code>).</li>
+            <li><strong>Required Keywords:</strong> Optional must-match tokens (e.g. <code>MULTI</code>, <code>Dual-Audio</code>, <code>ENG</code>).</li>
+            <li><strong>Preferred Release Groups + Bonus:</strong> Award bonus points to trusted groups (e.g. <code>FraMeSToR, NTb, FLUX, EMBER, SubsPlease</code>).</li>
+            <li><strong>Grab Delay Timer &amp; Max Concurrent Downloads:</strong> Optionally wait N minutes after first release before grabbing so higher-scoring releases can land first.</li>
+          </ul>
+          <p>Use the inline <strong>Live Release Scorer Sandbox</strong> inside <code>/settings/profiles</code> to paste any release filename, size (GB), and seeder count to verify exactly why FlickArr accepts or rejects it.</p>
+        </section>
+
+        <!-- 06 DISCOVER & LIVE SEARCH -->
+        <section id="discover">
+          <h2>Global Discover, Live Search &amp; 26 Open Lists</h2>
+          <p>FlickArr ships with native, zero-API-key global discovery powered by the <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger Open Lists API</a>:</p>
+          <ul>
+            <li><strong>Media Type Selector:</strong> Filter instantly across <code>All</code>, <code>Movies</code>, <code>TV Series</code>, <code>Anime</code>, and <code>Documentaries</code>.</li>
+            <li><strong>26 Dynamic Global Lists:</strong> Includes <em>Trending Movies/TV</em>, <em>Global Blockbuster Movies</em>, <em>IMDb Top 150 Movies &amp; TV</em>, <em>Now Playing</em>, <em>Upcoming Releases</em>, <em>Popular &amp; Top Rated Anime</em>, <em>Korean Cinema</em>, <em>K-Drama</em>, <em>Documentaries</em>, <em>Family &amp; Animation</em>, and <em>Hidden Gems</em>.</li>
+            <li><strong>Faceted Filters:</strong> Combine <strong>Country/Region</strong>, <strong>Genre</strong>, <strong>Year/Decade</strong>, <strong>Min Rating</strong> (<code>7.0+</code> / <code>7.5+</code> / <code>8.0+</code>), and <strong>Sort Order</strong>.</li>
+            <li><strong>Live Search &amp; <code>Ctrl+K</code> Command Bar:</strong> Searches as you type (250ms debounce) across your local Library + FlickLedger simultaneously. Supports plain titles, IMDb IDs (<code>tt6751668</code>), TMDB IDs (<code>tmdb:496243</code>), pasted URLs, and natural queries like <code>korean thriller 2020+ 7.5+</code> or <code>anime 2024</code>.</li>
+          </ul>
+        </section>
+
+        <!-- 07 REQUESTS -->
+        <section id="requests">
+          <h2>Built-In Media Requests Portal</h2>
+          <p><strong>Requests</strong> (<code>/requests</code>) replaces running a separate Overseerr or Jellyseerr container:</p>
+          <ul>
+            <li>Family or household users browse <strong>Discover</strong> and click the bookmark icon (<strong>Request</strong>) to submit a title without touching your Library or Settings.</li>
+            <li>Admins review pending items under <code>/requests</code> and click <strong>Approve</strong> (which automatically routes the title into its matching Shelf &amp; Quality Profile and starts monitoring) or <strong>Decline</strong>.</li>
+          </ul>
+        </section>
+
+        <!-- 08 INTEGRATIONS & AUTO-DETECT -->
+        <section id="integrations">
+          <h2>Integrations, Naming &amp; Local Service Auto-Detect</h2>
+          <p>Open <strong>Settings → Integrations &amp; Detect</strong> (<code>/settings/integrations</code>) and click <strong>Scan Local Machine</strong>.</p>
+          <p>FlickArr probes <code>127.0.0.1</code>, Docker host gateway, shared Docker Compose DNS aliases, and Jellyfin/Emby LAN UDP broadcast (<code>:7359</code>) in parallel (~2.5s) to automatically discover:</p>
+          <ul>
+            <li><strong>Media Servers:</strong> Jellyfin (<code>:8096</code>), Emby (<code>:8096</code>), Plex (<code>:32400</code>) — auto-notified on library scans.</li>
+            <li><strong>Download Clients:</strong> qBittorrent (<code>:8080</code> / <code>:8081</code> / <code>:8082</code>), SABnzbd (<code>:8080</code> / <code>:8085</code>) — receives grabs tagged with the Shelf's download category.</li>
+            <li><strong>Indexers &amp; Legacy *arr:</strong> Prowlarr (<code>:9696</code>), Jackett (<code>:9117</code>), Radarr (<code>:7878</code>), Sonarr (<code>:8989</code>).</li>
+          </ul>
+          <p>Every saved Indexer, Download Client, and Media Server includes a live <strong>Test</strong> button showing pass/fail status and latency in milliseconds. File/folder naming templates and atomic hardlink preferences live under <strong>Settings → Media &amp; Naming</strong> (<code>/settings/media</code>).</p>
+        </section>
+
+        <!-- 09 UPDATES & ROLLBACK -->
+        <section id="updates">
+          <h2>In-App Updates, Version Switcher, Rollback &amp; Backups</h2>
+          <p>Open <strong>Settings → System</strong> (<code>/settings/system</code>) to manage versions and database safety directly from the UI:</p>
+          <ul>
+            <li><strong>1-Click Update or Downgrade (Native Linux Installs):</strong> Pick any GitHub Release tag and click <strong>Switch / Update</strong>. FlickArr automatically creates an online SQLite backup (<code>VACUUM INTO</code>), downloads the release binary, verifies its <strong>SHA-256 checksum</strong> against <code>SHA256SUMS</code>, saves your previous binary as <code>flickarr.prev</code>, atomically swaps the executable, and restarts cleanly via <code>systemd</code>.</li>
+            <li><strong>Instant Rollback:</strong> Click <strong>Rollback to vPREV</strong> to atomically swap your previous binary back in and restart within seconds.</li>
+            <li><strong>Docker Mode:</strong> Detects container execution automatically and provides 1-click copyable pinned tags (<code>docker pull ghcr.io/akeness/flickarr:0.2.3</code>) without requiring an unsafe Docker socket mount.</li>
+            <li><strong>SQLite Snapshots:</strong> Click <strong>Snapshot Now</strong> at any time or download any automatic pre-upgrade <code>.db</code> backup straight from your browser.</li>
+          </ul>
+          <div class="note warn"><strong>Reverse Proxy Security Note:</strong> If you expose a personal FlickArr instance to the internet, protect it behind Cloudflare Access, Authelia, Tailscale, or Caddy Basic Auth — especially when running alongside passwordless localhost Radarr/Sonarr/SABnzbd instances.</div>
+        </section>
+
+        <!-- 10 API REFERENCE -->
+        <section id="api">
+          <h2>REST &amp; Real-Time SSE API Reference</h2>
+          <div class="card">
+            <div class="exh-h"><span>CORE ENDPOINTS</span><span>JSON + SSE</span></div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Endpoint</th><th>Method</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code>/api/health</code></td><td>GET</td><td>Service health, version, stats, and feature flags.</td></tr>
+                  <tr><td><code>/api/events</code></td><td>GET (SSE)</td><td>Real-time Server-Sent Events stream (library, grabs, scans, requests).</td></tr>
+                  <tr><td><code>/api/open-lists</code></td><td>GET</td><td>Dynamic catalog of global FlickLedger Open Lists.</td></tr>
+                  <tr><td><code>/api/discover</code></td><td>GET</td><td>Curated lists (<code>?list=</code>) or faceted discovery (<code>?type=&amp;country=&amp;genre=&amp;minRating=&amp;sort=</code>).</td></tr>
+                  <tr><td><code>/api/smart-search?q=</code></td><td>GET</td><td>Live search across Library + FlickLedger + IMDb/TMDB IDs + natural filter parsing.</td></tr>
+                  <tr><td><code>/api/library</code> / <code>/api/library/{id}</code></td><td>GET/POST/PATCH/DELETE</td><td>Shelf-routed unified Movies, TV &amp; Anime library.</td></tr>
+                  <tr><td><code>/api/profiles</code> / <code>/api/rules</code></td><td>GET/PUT/DELETE</td><td>Editable quality profiles (with GB/MB size caps) and global release rules.</td></tr>
+                  <tr><td><code>/api/shelves</code> / <code>/api/shelves/match</code></td><td>GET/POST/DELETE</td><td>Manage priority-ordered Shelves and test auto-routing matches.</td></tr>
+                  <tr><td><code>/api/releases/search</code> &amp; <code>/api/releases/grab</code></td><td>GET / POST</td><td>Query Torznab/Newznab indexers, score candidates, and push grabs to download clients.</td></tr>
+                  <tr><td><code>/api/system/detect</code></td><td>POST</td><td>Scan localhost, Docker host/DNS, and LAN UDP for sibling media services.</td></tr>
+                  <tr><td><code>/api/migrate/arr</code></td><td>POST</td><td>Read-only dry-run preview or full library import from Radarr v3 / Sonarr v3.</td></tr>
+                  <tr><td><code>/api/subtitles/search</code> &amp; <code>/api/subtitles/download</code></td><td>POST</td><td>Hash-first OpenSubtitles / SubDL subtitle hunting, auto-cleaning, and sidecar saving.</td></tr>
+                  <tr><td><code>/api/subtitles/clean</code> &amp; <code>/api/subtitles/clean-library</code></td><td>POST</td><td>Strip promo ads, credits, URLs &amp; optional HI tags in sandbox or across all root folders.</td></tr>
+                  <tr><td><code>/api/library/clear</code></td><td>POST</td><td>Clear one Shelf or all tracked library items from DB without touching disk files.</td></tr>
+                  <tr><td><code>/api/system/updates</code> &amp; <code>/api/system/update</code></td><td>GET / POST</td><td>Check GitHub Releases, perform SHA-256 verified update/downgrade, or trigger rollback.</td></tr>
+                  <tr><td><code>/api/system/backup</code></td><td>POST</td><td>Create an online SQLite <code>VACUUM INTO</code> backup snapshot.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 11 SUBTITLES & CLEANER -->
+        <section id="subtitles">
+          <h2>Built-In Subtitles &amp; Ad/Credit Cleaner (Bazarr Replacement)</h2>
+          <p>Configure everything in one clean page under <strong>Settings → Subtitles &amp; Cleaner</strong> (<code>/settings/subtitles</code>) — zero external containers or path mappings:</p>
+          <ul>
+            <li><strong>Pick Your Languages:</strong> Toggle 1 or more wanted languages from 16 global options, enable <strong>Forced</strong> subtitles for foreign-dialogue scenes, and optionally prune unwanted extra-language <code>.srt</code> sidecars.</li>
+            <li><strong>Hash-First Exact Sync Matching:</strong> Computes the 64-bit OpenSubtitles <code>moviehash</code> directly on your media file (for frame-accurate sync) with IMDb ID + release-name fallback across <strong>OpenSubtitles.com</strong> and <strong>SubDL</strong>.</li>
+            <li><strong>Auto-Clean Subtitle Text:</strong> Strips promotional ads (<em>OpenSubtitles.org</em>, <em>Downloaded from YTS</em>, <em>Advertise your product</em>, URLs, Telegram/Discord spam, release credits), optionally strips HI/SDH tags (<code>[door slams]</code>, <code>♪</code>, <code>SPEAKER:</code>), normalizes encoding to UTF-8, and cleanly renumbers cues <code>1..N</code>.</li>
+            <li><strong>Sandbox + Batch Library Clean:</strong> Test any <code>.srt</code> live in the Settings sandbox, click <strong>Subs</strong> on any Library item to hunt &amp; save clean Jellyfin/Plex sidecars (<code>Movie.en.srt</code>), or click <strong>Clean Existing Library .srt Files</strong> to scrub your whole collection at once.</li>
+          </ul>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <div class="w">
+      <span>© 2026 FlickArr · flickarr.com · MIT License</span>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+        <a href="/">Home</a>
+        <a href="https://demo.flickarr.com/" target="_blank" rel="noopener">Live Demo</a>
+        <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/akeness/flickarr/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger</a>
+        <a href="https://markgagalac.com/" target="_blank" rel="noopener">Mark Gagalac</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var cur = document.documentElement.dataset.theme || 'light';
+        var next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.theme = next; } catch (e) {}
+      });
+      document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var el = document.getElementById(btn.dataset.copy);
+          if (!el) return;
+          navigator.clipboard && navigator.clipboard.writeText(el.textContent).then(function () {
+            btn.textContent = 'Copied';
+            setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
