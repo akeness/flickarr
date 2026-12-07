@@ -235,6 +235,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 .in:focus, .sel:focus { outline: 2px solid var(--acc); outline-offset: 1px; }
 .in.mono { font-family: var(--mono); font-size: 12.8px; }
+.in.secret { -webkit-text-security: disc; }
 .in.grow { flex: 1; min-width: 210px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field label { font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--mut); }

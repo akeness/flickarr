@@ -16,7 +16,7 @@ COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 COPY web/embed.go ./web/embed.go
 COPY --from=web-builder /src/web/dist ./web/dist
-ARG VERSION=0.3.0
+ARG VERSION=0.3.1
 RUN go mod tidy && go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" -o /out/flickarr ./cmd/flickarr
 
 # Stage 3: Tiny production runtime (~22MB total!)

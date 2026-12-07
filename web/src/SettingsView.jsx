@@ -6,6 +6,15 @@ import {
 } from 'lucide-react';
 import { apiFetch, fmtBytes, timeAgo } from './api.js';
 
+const NO_AUTOFILL = {
+  autoComplete: 'off',
+  'data-lpignore': 'true',
+  'data-1p-ignore': 'true',
+  'data-bwignore': 'true',
+  'data-form-type': 'other',
+  spellCheck: false,
+};
+
 const SUB_LANGUAGES = [
   { code: 'en', name: 'English' },
   { code: 'es', name: 'Spanish' },
@@ -829,11 +838,11 @@ export default function SettingsView({
                 <div className="form-row">
                   <div className="field">
                     <label>OpenSubtitles.com API Key (MovieHash + IMDb)</label>
-                    <input className="in mono" type="password" value={subCfg.openSubtitlesApiKey || ''} onChange={(e) => setSubCfg({ ...subCfg, openSubtitlesApiKey: e.target.value })} placeholder="Paste OpenSubtitles REST API key" />
+                    <input {...NO_AUTOFILL} className="in mono secret" type="text" value={subCfg.openSubtitlesApiKey || ''} onChange={(e) => setSubCfg({ ...subCfg, openSubtitlesApiKey: e.target.value })} placeholder="Paste OpenSubtitles REST API key" />
                   </div>
                   <div className="field">
                     <label>SubDL API Key (Great for K-Drama, Anime &amp; Global)</label>
-                    <input className="in mono" type="password" value={subCfg.subdlApiKey || ''} onChange={(e) => setSubCfg({ ...subCfg, subdlApiKey: e.target.value })} placeholder="Paste SubDL API key" />
+                    <input {...NO_AUTOFILL} className="in mono secret" type="text" value={subCfg.subdlApiKey || ''} onChange={(e) => setSubCfg({ ...subCfg, subdlApiKey: e.target.value })} placeholder="Paste SubDL API key" />
                   </div>
                 </div>
               </div>
@@ -994,9 +1003,9 @@ export default function SettingsView({
                     <option value="newznab">Newznab</option>
                   </select>
                 </div>
-                <input className="in mono" placeholder="http://prowlarr:9696/1/api" value={newIdx.url} onChange={(e) => setNewIdx({ ...newIdx, url: e.target.value })} required />
+                <input {...NO_AUTOFILL} className="in mono" placeholder="http://prowlarr:9696/1/api" value={newIdx.url} onChange={(e) => setNewIdx({ ...newIdx, url: e.target.value })} required />
                 <div className="form-row">
-                  <input className="in mono" type="password" placeholder="API Key" value={newIdx.apiKey} onChange={(e) => setNewIdx({ ...newIdx, apiKey: e.target.value })} />
+                  <input {...NO_AUTOFILL} className="in mono secret" type="text" placeholder="API Key" value={newIdx.apiKey} onChange={(e) => setNewIdx({ ...newIdx, apiKey: e.target.value })} />
                   <button className="btn" type="submit">Add Indexer</button>
                 </div>
               </form>
@@ -1037,10 +1046,10 @@ export default function SettingsView({
                     <option value="sabnzbd">SABnzbd</option>
                   </select>
                 </div>
-                <input className="in mono" placeholder="http://qbittorrent:8080" value={newClient.url} onChange={(e) => setNewClient({ ...newClient, url: e.target.value })} required />
+                <input {...NO_AUTOFILL} className="in mono" placeholder="http://qbittorrent:8080" value={newClient.url} onChange={(e) => setNewClient({ ...newClient, url: e.target.value })} required />
                 <div className="form-row">
-                  <input className="in" placeholder="Username / API Key" value={newClient.kind === 'sabnzbd' ? newClient.apiKey : newClient.username} onChange={(e) => setNewClient(newClient.kind === 'sabnzbd' ? { ...newClient, apiKey: e.target.value } : { ...newClient, username: e.target.value })} />
-                  {newClient.kind !== 'sabnzbd' && <input className="in" type="password" placeholder="Password" value={newClient.password} onChange={(e) => setNewClient({ ...newClient, password: e.target.value })} />}
+                  <input {...NO_AUTOFILL} className="in" placeholder="Username / API Key" value={newClient.kind === 'sabnzbd' ? newClient.apiKey : newClient.username} onChange={(e) => setNewClient(newClient.kind === 'sabnzbd' ? { ...newClient, apiKey: e.target.value } : { ...newClient, username: e.target.value })} />
+                  {newClient.kind !== 'sabnzbd' && <input {...NO_AUTOFILL} className="in secret" type="text" placeholder="Password" value={newClient.password} onChange={(e) => setNewClient({ ...newClient, password: e.target.value })} />}
                   <button className="btn" type="submit">Add Client</button>
                 </div>
               </form>
@@ -1075,14 +1084,14 @@ export default function SettingsView({
                 reloadAll();
               }}>
                 <div className="form-row">
-                  <input className="in" placeholder="Name (e.g. Home Jellyfin)" value={newServer.name} onChange={(e) => setNewServer({ ...newServer, name: e.target.value })} required />
+                  <input {...NO_AUTOFILL} className="in" placeholder="Name (e.g. Home Jellyfin)" value={newServer.name} onChange={(e) => setNewServer({ ...newServer, name: e.target.value })} required />
                   <select className="sel" value={newServer.kind} onChange={(e) => setNewServer({ ...newServer, kind: e.target.value })}>
                     <option value="jellyfin">Jellyfin</option>
                     <option value="plex">Plex</option>
                     <option value="emby">Emby</option>
                   </select>
-                  <input className="in mono" placeholder="http://jellyfin:8096" value={newServer.url} onChange={(e) => setNewServer({ ...newServer, url: e.target.value })} required />
-                  <input className="in mono" type="password" placeholder="API Key / X-Plex-Token" value={newServer.apiKey} onChange={(e) => setNewServer({ ...newServer, apiKey: e.target.value })} />
+                  <input {...NO_AUTOFILL} className="in mono" placeholder="http://jellyfin:8096" value={newServer.url} onChange={(e) => setNewServer({ ...newServer, url: e.target.value })} required />
+                  <input {...NO_AUTOFILL} className="in mono secret" type="text" placeholder="API Key / X-Plex-Token" value={newServer.apiKey} onChange={(e) => setNewServer({ ...newServer, apiKey: e.target.value })} />
                   <button className="btn" type="submit">Add Server</button>
                 </div>
               </form>
@@ -1130,11 +1139,11 @@ export default function SettingsView({
               </div>
               <div className="field">
                 <label>Instance URL</label>
-                <input className="in mono" value={mig.url} onChange={(e) => setMig({ ...mig, url: e.target.value })} placeholder="http://radarr:7878" />
+                <input {...NO_AUTOFILL} className="in mono" value={mig.url} onChange={(e) => setMig({ ...mig, url: e.target.value })} placeholder="http://127.0.0.1:7878" />
               </div>
               <div className="field">
                 <label>API Key (Optional on localhost)</label>
-                <input className="in mono" type="password" value={mig.apiKey} onChange={(e) => setMig({ ...mig, apiKey: e.target.value })} placeholder="Leave blank for local 127.0.0.1 or paste key" />
+                <input {...NO_AUTOFILL} className="in mono secret" type="text" value={mig.apiKey} onChange={(e) => setMig({ ...mig, apiKey: e.target.value })} placeholder="Leave blank for local 127.0.0.1 or paste key" />
               </div>
               <div className="field">
                 <label>Assign Quality Profile</label>
