@@ -33,7 +33,7 @@ type probeTarget struct {
 // and optional Jellyfin/Emby LAN UDP broadcast to auto-detect sibling media apps.
 func Scan() []Service {
 	targets := candidateHosts()
-	client := &http.Client{Timeout: 1200 * time.Millisecond}
+	client := &http.Client{Timeout: 2500 * time.Millisecond}
 
 	var mu sync.Mutex
 	found := []Service{}
@@ -70,8 +70,8 @@ func Scan() []Service {
 				add(s)
 			}
 		}()
-		// qBittorrent (:8080, :8081)
-		for _, port := range []int{8080, 8081} {
+		// qBittorrent (:8080, :8081, :8082)
+		for _, port := range []int{8080, 8081, 8082} {
 			port := port
 			wg.Add(1)
 			go func() {
@@ -285,15 +285,22 @@ func probeQBit(c *http.Client, baseURL, via string) (Service, bool) {
 			Via:      via,
 		}, true
 	}
-	if resp.StatusCode == 403 && strings.Contains(strings.ToLower(resp.Header.Get("Set-Cookie")), "sid=") {
-		return Service{
-			Category: "client",
-			Kind:     "qbittorrent",
-			Name:     "qBittorrent",
-			URL:      baseURL,
-			Detail:   "Auth required",
-			Via:      via,
-		}, true
+	if resp.StatusCode == 403 {
+		// Verify WebUI root mentions qBittorrent so we don't misidentify unrelated 403 services
+		if r2, err2 := c.Get(baseURL + "/"); err2 == nil {
+			defer r2.Body.Close()
+			html, _ := io.ReadAll(io.LimitReader(r2.Body, 8192))
+			if strings.Contains(strings.ToLower(string(html)), "qbittorrent") {
+				return Service{
+					Category: "client",
+					Kind:     "qbittorrent",
+					Name:     "qBittorrent",
+					URL:      baseURL,
+					Detail:   "WebUI (auth required)",
+					Via:      via,
+				}, true
+			}
+		}
 	}
 	return Service{}, false
 }
@@ -333,19 +340,28 @@ func probeProwlarr(c *http.Client, baseURL, via string) (Service, bool) {
 		return Service{}, false
 	}
 	var out struct {
-		AppName string `json:"appName"`
-		Version string `json:"version"`
+		AppName      string `json:"appName"`
+		InstanceName string `json:"instanceName"`
+		APIRoot      string `json:"apiRoot"`
+		Version      string `json:"version"`
 	}
 	if json.NewDecoder(io.LimitReader(resp.Body, 8192)).Decode(&out) != nil {
 		return Service{}, false
 	}
-	if !strings.EqualFold(out.AppName, "Prowlarr") {
+	label := out.InstanceName
+	if label == "" {
+		label = out.AppName
+	}
+	if !strings.Contains(strings.ToLower(label), "prowlarr") && out.APIRoot != "/api/v1" {
 		return Service{}, false
+	}
+	if label == "" {
+		label = "Prowlarr"
 	}
 	return Service{
 		Category: "indexer",
 		Kind:     "prowlarr",
-		Name:     "Prowlarr",
+		Name:     label,
 		URL:      baseURL,
 		Version:  out.Version,
 		Detail:   "Torznab/Newznab Indexer Manager",
@@ -383,19 +399,29 @@ func probeArr(c *http.Client, baseURL, expectedKind, via string) (Service, bool)
 		return Service{}, false
 	}
 	var out struct {
-		AppName string `json:"appName"`
-		Version string `json:"version"`
+		AppName      string `json:"appName"`
+		InstanceName string `json:"instanceName"`
+		APIRoot      string `json:"apiRoot"`
+		Version      string `json:"version"`
 	}
 	if json.NewDecoder(io.LimitReader(resp.Body, 8192)).Decode(&out) != nil {
 		return Service{}, false
 	}
-	if !strings.EqualFold(out.AppName, expectedKind) {
+	label := out.InstanceName
+	if label == "" {
+		label = out.AppName
+	}
+	// Match by instanceName/appName OR standard *arr /api/v3 on the expected port
+	if !strings.Contains(strings.ToLower(label), expectedKind) && out.APIRoot != "/api/v3" {
 		return Service{}, false
+	}
+	if label == "" {
+		label = strings.ToUpper(expectedKind[:1]) + expectedKind[1:]
 	}
 	return Service{
 		Category: "migrate",
 		Kind:     expectedKind,
-		Name:     out.AppName,
+		Name:     label,
 		URL:      baseURL,
 		Version:  out.Version,
 		Detail:   "Ready for 1-click library migration",
