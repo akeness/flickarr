@@ -79,15 +79,12 @@ button, input, select { font: inherit; color: inherit; }
 }
 .hdr .w { display: flex; align-items: center; gap: 12px; height: 56px; }
 .logo {
-  display: inline-flex; align-items: baseline; font-weight: 750; font-size: 19px;
-  letter-spacing: -0.035em; color: var(--fg); white-space: nowrap; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 9px; font-weight: 500; font-size: 17px;
+  letter-spacing: -0.025em; color: var(--fg); white-space: nowrap; cursor: pointer;
   background: transparent; border: 0; padding: 0;
 }
-.logo b { font-weight: 850; color: var(--acc); }
-.logo i {
-  display: inline-block; width: 5px; height: 5px; border-radius: 1px;
-  background: var(--acc); margin-left: 2px;
-}
+.logo-mark { width: 30px; height: 30px; border-radius: 6px; display: block; flex: none; }
+.logo b { font-weight: 780; letter-spacing: -0.035em; color: var(--fg); }
 .tl {
   font: 12px/1 var(--mono); color: var(--mut); letter-spacing: 0.03em; white-space: nowrap;
 }

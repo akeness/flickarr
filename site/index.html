@@ -26,41 +26,60 @@
     code,pre{font-family:var(--mono)}
     .w{max-width:1080px;margin:0 auto;padding:0 16px}
 
-    header{border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(180%) blur(8px);z-index:10}
+    /* Header (exact markgagalac.com format) */
+    header{border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(180%) blur(8px);z-index:20}
     header .w{display:flex;align-items:center;gap:12px;height:56px;position:relative}
-    .logo{font-weight:750;font-size:19px;color:var(--fg);letter-spacing:-.035em;display:flex;align-items:center;min-height:44px;white-space:nowrap}
+    .logo{font-weight:650;font-size:17px;color:var(--fg);letter-spacing:-.025em;display:flex;align-items:center;gap:9px;min-height:44px;white-space:nowrap}
     .logo:hover{text-decoration:none}
-    .bm-w{font-weight:750;font-size:19px;letter-spacing:-.035em;line-height:1}
-    .bm-w b{font-weight:850;color:var(--acc)}
-    .bm-dot{display:inline-block;width:5px;height:5px;border-radius:1px;background:var(--acc);margin-left:2px;vertical-align:baseline}
+    .bm-img{width:32px;height:32px;flex:none;display:inline-grid;place-items:center}
+    .bm-img img{width:100%;height:100%;display:block;border-radius:7px}
+    .bm-w{font-weight:500;font-size:17px;letter-spacing:-.025em;line-height:1}
+    .bm-w b{font-weight:780;letter-spacing:-.035em}
     .tl{font:13px/1 var(--mono);color:var(--mut);letter-spacing:.02em;white-space:nowrap}
     @media(max-width:940px){.tl{display:none}}
     nav{margin-left:auto;display:flex;gap:3px;align-items:center}
     nav>a{color:var(--mut);padding:0 9px;border-radius:4px;font-size:14.5px;min-height:44px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
     nav>a:hover,nav>a.act{color:var(--fg);text-decoration:none}
     nav>a:hover{text-decoration:underline;text-underline-offset:4px}
+    .mi{width:15px;height:15px;flex:none;color:var(--mut);transition:color .15s}
+    nav>a:hover .mi,.btn.o:hover .mi,.mnp a:hover .mi,.qf a:hover .mi{color:var(--acc)}
+    .btn .mi{color:currentColor}
+    .mn{position:relative}
+    .mn summary{list-style:none;cursor:pointer;color:var(--mut);padding:0 9px;border-radius:4px;font-size:14.5px;min-height:44px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;user-select:none}
+    .mn summary::-webkit-details-marker{display:none}
+    .mn summary:hover,.mn[open] summary{color:var(--fg)}
+    .mn[open] summary .mi{color:var(--acc)}
+    .mnp{position:absolute;right:0;top:calc(100% + 6px);width:min(480px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 16px 40px rgba(0,0,0,.18);padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;z-index:30}
+    @media(max-width:520px){.mnp{grid-template-columns:1fr}}
+    .mnp>div{display:flex;flex-direction:column;gap:2px}
+    .mnp b{font:600 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);padding:4px 8px 6px}
+    .mnp a{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:4px;font-size:13.5px;color:var(--fg);text-decoration:none}
+    .mnp a:hover{background:var(--bg2);color:var(--fg);text-decoration:none}
     .tg{border:1px solid var(--line);background:transparent;color:var(--fg);width:40px;height:40px;border-radius:4px;cursor:pointer;display:grid;place-items:center;padding:0;margin-left:2px}
     .tg:hover{border-color:var(--fg)}
     .tg svg{width:16px;height:16px}
-    @media(max-width:680px){nav>a.h{display:none}}
+    @media(max-width:740px){nav>a.h{display:none}}
 
+    /* Main typography & sections */
     main{padding:36px 0 68px;min-height:72vh;counter-reset:sec}
     .kick,.exh-h,.stat small,footer,.kv dt,.tag{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:12px}
-    .kick{color:var(--mut);margin:0 0 12px}
+    .kick{color:var(--mut);margin:0 0 12px;display:inline-flex;align-items:center;gap:7px}
     h1{font-size:clamp(30px,6.8vw,52px);line-height:1.06;letter-spacing:-.04em;margin:0 0 14px;max-width:18ch;font-weight:750;overflow-wrap:break-word}
     .lead{font-size:clamp(16px,2vw,18px);line-height:1.55;color:var(--mut);max-width:60ch;margin:0 0 22px}
     main h2{counter-increment:sec;font-weight:650;font-size:clamp(22px,3vw,29px);letter-spacing:-.03em;line-height:1.15;border-top:1px solid var(--line);padding-top:26px;margin:52px 0 16px}
     main h2:before{content:counter(sec,decimal-leading-zero) " /";display:block;font:500 12.5px/1 var(--mono);letter-spacing:.08em;color:var(--mut);margin-bottom:10px}
     h3{font-size:16px;font-weight:650;letter-spacing:-.015em;margin:0 0 6px}
 
+    /* Hero + Exhibit 01 */
     .top{display:block}
     @media(min-width:960px){.top{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:44px;align-items:start}.top .hero{margin-top:6px}}
     .cta{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
-    .btn{appearance:none;border:1px solid var(--fg);background:var(--fg);color:var(--bg);font:600 14.5px/1 var(--sans);padding:0 18px;min-height:42px;border-radius:4px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:opacity .15s,border-color .15s}
+    .btn{appearance:none;border:1px solid var(--fg);background:var(--fg);color:var(--bg);font:600 14.5px/1 var(--sans);padding:0 16px;min-height:42px;border-radius:4px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;transition:opacity .15s,border-color .15s}
     .btn:hover{opacity:.88;text-decoration:none}
     .btn.o{background:transparent;color:var(--fg);border-color:var(--line)}
     .btn.o:hover{border-color:var(--fg);opacity:1}
-    .prom{border-left:3px solid var(--acc);padding:8px 16px;margin:18px 0 0;font-size:14.5px;color:var(--fg);background:color-mix(in srgb,var(--card) 65%,transparent)}
+    .prom{border-left:3px solid var(--acc);padding:9px 16px;margin:18px 0 0;font-size:14.5px;color:var(--fg);background:color-mix(in srgb,var(--card) 65%,transparent);display:flex;align-items:flex-start;gap:10px}
+    .prom .mi{margin-top:3px;color:var(--acc)}
 
     .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
     .exh{padding:0;overflow:hidden}
@@ -68,36 +87,72 @@
     .live{display:inline-flex;align-items:center;gap:7px;color:var(--ok)}
     .live:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2s ease-in-out infinite}
     @keyframes pulse{50%{opacity:.25}}
-    .kv{display:grid;grid-template-columns:minmax(96px,32%) minmax(0,1fr);gap:9px 14px;margin:0;padding:16px 18px}
-    .kv dt{color:var(--mut);line-height:1.5}
+    .kv{display:grid;grid-template-columns:minmax(96px,31%) minmax(0,1fr);gap:9px 14px;margin:0;padding:16px 18px}
+    .kv dt{color:var(--mut);line-height:1.5;display:inline-flex;align-items:center;gap:6px}
     .kv dd{margin:0;color:var(--fg);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
-    .qf{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 18px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 45%,transparent);font:12px/1.4 var(--mono)}
-    .qf a{color:var(--mut)}.qf a:hover{color:var(--acc)}
+    .qf{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 18px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 45%,transparent);font:12px/1.4 var(--mono)}
+    .qf a{color:var(--mut);display:inline-flex;align-items:center;gap:5px}.qf a:hover{color:var(--acc)}
 
-    .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,48%),1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:26px}
-    .stat div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 18px;background:color-mix(in srgb,var(--card) 72%,transparent)}
-    .stat small{color:var(--mut);display:block}
-    .stat b{font:650 clamp(24px,3.6vw,32px)/1.1 var(--sans);letter-spacing:-.03em;display:block;margin-top:8px;font-variant-numeric:tabular-nums}
-
+    /* Doors (3-col hairline) */
     .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
     @media(max-width:780px){.doors{grid-template-columns:1fr}}
-    .doors .door{position:relative;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 74%,transparent);padding:18px 20px;display:flex;flex-direction:column;gap:8px;color:var(--fg);transition:background .15s}
-    .doors .door:hover{background:var(--card)}
+    .doors a{position:relative;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 74%,transparent);padding:18px 20px;display:flex;flex-direction:column;gap:8px;color:var(--fg);transition:background .15s}
+    .doors a:hover{background:var(--card);text-decoration:none}
+    .doors a:after{content:"\2197";position:absolute;top:16px;right:18px;font:15px/1 var(--mono);color:var(--mut);transition:transform .15s,color .15s}
+    .doors a:hover:after{transform:translate(2px,-2px);color:var(--acc)}
     .doors .dnum{font:12.5px/1 var(--mono);color:var(--acc);letter-spacing:.06em}
     .doors b{font-size:16.5px;font-weight:650;letter-spacing:-.02em}
     .doors p{margin:0;font-size:14px;line-height:1.5;color:var(--mut)}
 
+    /* Tool / Capability cards (exact markgagalac.com .tools + .th + .ti) */
+    .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);counter-reset:door}
+    .tools .item{counter-increment:door;position:relative;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--card) 74%,transparent);padding:18px 20px;display:flex;flex-direction:column;gap:8px;color:var(--fg);transition:background .15s}
+    .tools a.item:hover{background:var(--card);text-decoration:none}
+    .tools .item:before{content:counter(door,decimal-leading-zero);font:12.5px/1 var(--mono);color:var(--mut);letter-spacing:.06em}
+    .tools a.item:after{content:"\2197";position:absolute;top:16px;right:18px;font:15px/1 var(--mono);color:var(--mut);transition:transform .15s,color .15s}
+    .tools a.item:hover:after{transform:translate(2px,-2px);color:var(--acc)}
+    .th{display:flex;align-items:center;gap:8px;margin-top:2px}
+    .ti{width:17px;height:17px;flex:none;color:var(--mut);transition:color .15s}
+    .tools a.item:hover .ti,.doors a:hover .ti,.flow .step:hover .ti{color:var(--acc)}
+    .tools .item b{font-size:16px;font-weight:650;letter-spacing:-.02em}
+    .tools .item p{margin:0;font-size:14px;line-height:1.5;color:var(--mut)}
+    .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+
+    /* Pipeline flow diagram (exact markgagalac.com .flow) */
+    .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px 20px;background:color-mix(in srgb,var(--card) 85%,transparent)}
+    @media(max-width:860px){.flow{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px}}
+    @media(max-width:520px){.flow{grid-template-columns:1fr;gap:10px;padding:14px}}
+    .flow .step{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:14px 15px;display:flex;flex-direction:column;gap:6px;min-width:0;transition:border-color .15s}
+    .flow .step:hover{border-color:var(--fg)}
+    .flow .step.hi{border-color:var(--acc)}
+    .flow .step.ok{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}
+    .flow .step .sk{font:500 11px/1 var(--mono);letter-spacing:.08em;color:var(--mut);text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .flow .step.hi .sk{color:var(--acc)}
+    .flow .step.ok .sk{color:var(--ok)}
+    .flow .step b{font-size:15px;font-weight:650;color:var(--fg);line-height:1.25}
+    .flow .step span{font-size:13.2px;line-height:1.45;color:var(--mut)}
+
+    /* Comparison, proof strip, stats */
     .solo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
     @media(max-width:760px){.solo-grid{grid-template-columns:1fr}}
     .solo-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
     .solo-box.hi{border-color:var(--acc)}
-    .solo-box .sh{font:600 11.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:10px}
+    .solo-box .sh{font:600 11.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:10px;display:flex;align-items:center;gap:7px}
     .solo-box.hi .sh{color:var(--acc)}
     .solo-box p{margin:0 0 10px;font-size:14.5px;line-height:1.55;color:var(--fg)}
     .solo-box ul{margin:0;padding-left:18px;color:var(--mut);font-size:14px;line-height:1.55}
     .solo-box li{margin:4px 0}
+    .proof-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .proof-strip span{display:inline-flex;align-items:center;gap:6px;font:500 11.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:6px 10px;border-radius:3px}
+    .proof-strip .mi{width:13px;height:13px;color:var(--acc)}
+    .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,48%),1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:16px}
+    .stat div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 18px;background:color-mix(in srgb,var(--card) 72%,transparent)}
+    .stat small{color:var(--mut);display:flex;align-items:center;gap:6px}
+    .stat small .mi{width:13px;height:13px}
+    .stat b{font:650 clamp(24px,3.6vw,32px)/1.1 var(--sans);letter-spacing:-.03em;display:block;margin-top:8px;font-variant-numeric:tabular-nums}
 
-    .tag{display:inline-flex;align-items:center;padding:3px 7px;border-radius:3px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-size:11px;line-height:1}
+    /* Tags & parser lab */
+    .tag{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:3px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-size:11px;line-height:1}
     .tag.ok{background:var(--okb);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
     .tag.bad{background:var(--badb);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
     .tag.acc{background:var(--acc2);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 30%,transparent)}
@@ -108,22 +163,26 @@
     .lab-sel{font-family:var(--sans);font-weight:600}
     .lab-in:focus,.lab-sel:focus{outline:2px solid var(--acc);outline-offset:1px}
     .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-    .chip{border:1px solid var(--line);background:var(--bg);color:var(--mut);padding:5px 9px;border-radius:4px;font:12px/1 var(--mono);cursor:pointer}
+    .chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--bg);color:var(--mut);padding:6px 9px;border-radius:4px;font:12px/1 var(--mono);cursor:pointer}
     .chip:hover{border-color:var(--fg);color:var(--fg)}
+    .chip .mi{width:12px;height:12px}
     .lab-out{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:14px}
 
+    /* Code blocks & endpoints list */
     .code-wrap{position:relative;border:1px solid var(--line);background:var(--bg2);border-radius:4px;padding:14px 16px;overflow-x:auto;font:13px/1.55 var(--mono);color:var(--fg)}
     .code-wrap pre{margin:0}
-    .copy-b{position:absolute;top:10px;right:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 11.5px/1 var(--mono);padding:6px 9px;border-radius:4px;cursor:pointer}
+    .copy-b{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 11.5px/1 var(--mono);padding:6px 9px;border-radius:4px;cursor:pointer}
     .copy-b:hover{border-color:var(--fg)}
+    .copy-b .mi{width:12px;height:12px}
 
     .emp-list{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--line);counter-reset:emp}
-    .emp-list li{counter-increment:emp;border-bottom:1px solid var(--line);padding:12px 0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .emp-list li{counter-increment:emp;border-bottom:1px solid var(--line);padding:13px 0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .emp-list .el{display:flex;align-items:baseline;gap:14px;flex:1 1 320px;min-width:0}
     .emp-list .en{font:12px/1 var(--mono);color:var(--mut);letter-spacing:.06em;flex:none;min-width:20px}
-    .emp-list b{display:block;font:650 14.5px/1.3 var(--mono);color:var(--fg)}
-    .emp-list span{display:block;font-size:13.8px;color:var(--mut);margin-top:2px}
+    .emp-list b{display:flex;align-items:center;gap:7px;font:650 14.5px/1.3 var(--mono);color:var(--fg)}
+    .emp-list span{display:block;font-size:13.8px;color:var(--mut);margin-top:3px}
 
+    /* Footer */
     footer{border-top:1px solid var(--line);padding:20px 0 26px;color:var(--mut)}
     footer .w{display:flex;flex-direction:column;gap:12px}
     footer .frow{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
@@ -135,16 +194,37 @@
 <body>
   <header>
     <div class="w">
-      <a class="logo" href="/">
-        <span class="bm-w">Flick<b>Arr</b><i class="bm-dot" aria-hidden="true"></i></span>
+      <a class="logo" href="/" aria-label="FlickArr home">
+        <span class="bm-img"><img src="/favicon.svg" alt="" width="32" height="32"></span>
+        <span class="bm-w">Flick<b>Arr</b></span>
       </a>
-      <span class="tl">v0.1 · open-source</span>
+      <span class="tl">v0.1 · open-source · Go + SQLite</span>
       <nav aria-label="Primary">
-        <a href="#architecture" class="h">Architecture</a>
-        <a href="#parser" class="h">Parser Lab</a>
-        <a href="#quickstart">Quick Start</a>
-        <a href="https://flickledger.com/" target="_blank" rel="noopener" class="h">FlickLedger</a>
-        <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub</a>
+        <a href="#architecture" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Architecture</a>
+        <a href="#parser" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>Parser Lab</a>
+        <a href="#quickstart"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Deploy</a>
+        <a href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Live Demo</a>
+        <details class="mn" id="mn">
+          <summary aria-label="Menu"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Menu</summary>
+          <div class="mnp">
+            <div>
+              <b>FlickArr</b>
+              <a href="#architecture"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Core Capabilities</a>
+              <a href="#pipeline"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Automation Pipeline</a>
+              <a href="#parser"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Release Parser Lab</a>
+              <a href="#quickstart"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Docker Quick Start</a>
+              <a href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Live Demo App</a>
+            </div>
+            <div>
+              <b>Open Source &amp; Suite</b>
+              <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>GitHub Repository</a>
+              <a href="https://github.com/akeness/flickarr/pkgs/container/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>GHCR Docker Image</a>
+              <a href="https://flickledger.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20M2 8h5M2 16h5M17 8h5M17 16h5"/></svg>FlickLedger Catalog</a>
+              <a href="https://markgagalac.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>Mark Gagalac</a>
+              <a href="https://myip.ph/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v9l6 6"/></svg>myIP / mySEO / MailX</a>
+            </div>
+          </div>
+        </details>
         <button class="tg" id="themeBtn" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
         </button>
@@ -156,62 +236,130 @@
     <div class="w">
       <div class="top">
         <div class="hero">
-          <p class="kick">Open source · Go 1.24 · SQLite WAL · MIT License</p>
+          <p class="kick"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>FlickArr / Go 1.24 · SQLite WAL · MIT Open Source</p>
           <h1>One binary for movies, TV, requests &amp; quality scoring.</h1>
           <p class="lead">FlickArr collapses the sprawling Radarr, Sonarr, and Overseerr stack into a single 28.2 MB container using ~6.5 MB RAM — with explainable TRaSH-inspired presets and native discovery from <a href="https://flickledger.com/">FlickLedger</a>.</p>
           <div class="cta">
-            <a class="btn" href="https://demo.flickarr.com/" target="_blank" rel="noopener">Open Live Demo ↗</a>
-            <a class="btn o" href="#quickstart">Deploy with Docker</a>
-            <a class="btn o" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub ↗</a>
+            <a class="btn" href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Open Live Demo</a>
+            <a class="btn o" href="#quickstart"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Deploy with Docker</a>
+            <a class="btn o" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>GitHub</a>
           </div>
-          <p class="prom">Zero external database. Zero hardcoded trackers. Plug in your own Torznab/Prowlarr indexers, qBittorrent/SABnzbd, and Jellyfin/Plex/Emby.</p>
+          <p class="prom"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Zero external database. Zero hardcoded trackers. Plug in your own Torznab/Prowlarr indexers, qBittorrent/SABnzbd, and Jellyfin/Plex/Emby.</span></p>
         </div>
 
-        <aside class="card exh" aria-label="FlickArr build specimen">
+        <aside class="card exh" aria-label="FlickArr build specification">
           <div class="exh-h">
-            <span>SPECIMEN · FLICKARR v0.1.0</span>
+            <span>EXHIBIT 01 · ENGINE SPEC</span>
             <span class="live">GHCR PUBLISHED</span>
           </div>
           <dl class="kv">
-            <dt>Container</dt><dd><code>ghcr.io/akeness/flickarr:latest</code> (28.2 MB, amd64 + arm64)</dd>
-            <dt>Runtime</dt><dd>Go 1.24 static binary · ~6.46 MiB live RAM · SSE real-time UI</dd>
-            <dt>Storage</dt><dd>Pure-Go SQLite (WAL) · atomic hardlink-first disk organizer</dd>
-            <dt>Discovery</dt><dd>Native <a href="https://flickledger.com/">FlickLedger</a> Open Lists &amp; Search (zero API keys needed)</dd>
-            <dt>Ecosystem</dt><dd>Torznab / Prowlarr · qBittorrent · SABnzbd · Jellyfin · Plex · Emby</dd>
-            <dt>License</dt><dd>MIT · Community Edition by <a href="https://markgagalac.com/">Mark Gagalac</a></dd>
+            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>Image</dt>
+            <dd><code>ghcr.io/akeness/flickarr:latest</code> (28.2 MB · amd64 + arm64)</dd>
+            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Runtime</dt>
+            <dd>Go 1.24 static binary · ~6.5 MiB live RAM · SSE real-time UI</dd>
+            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>Storage</dt>
+            <dd>Pure-Go SQLite (WAL) · atomic hardlink-first disk organizer</dd>
+            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg>Catalog</dt>
+            <dd>Native <a href="https://flickledger.com/">FlickLedger</a> Open Lists &amp; Search (zero API keys needed)</dd>
+            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Clients</dt>
+            <dd>Torznab / Prowlarr · qBittorrent · SABnzbd · Jellyfin · Plex · Emby</dd>
+            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>License</dt>
+            <dd>MIT · Community Edition by <a href="https://markgagalac.com/">Mark Gagalac</a></dd>
           </dl>
           <div class="qf">
-            <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">github.com/akeness/flickarr</a>
-            <a href="https://github.com/akeness/flickarr/pkgs/container/flickarr" target="_blank" rel="noopener">GHCR Package</a>
-            <a href="https://flickledger.com/" target="_blank" rel="noopener">flickledger.com</a>
+            <a href="https://demo.flickarr.com/" target="_blank" rel="noopener">Live Demo ↗</a>
+            <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub ↗</a>
+            <a href="https://github.com/akeness/flickarr/pkgs/container/flickarr" target="_blank" rel="noopener">GHCR ↗</a>
+            <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger ↗</a>
           </div>
         </aside>
       </div>
 
-      <div class="stat" aria-label="Verified benchmarks">
-        <div><small>Docker Image</small><b>28.2 MB</b></div>
-        <div><small>Idle Memory</small><b>6.5 MB</b></div>
-        <div><small>Quality Presets</small><b>5 Built-In</b></div>
-        <div><small>External DBs</small><b>0 Required</b></div>
-      </div>
-
-      <section id="architecture">
+      <section>
         <h2>Three ways FlickArr replaces the multi-container sprawl</h2>
         <div class="doors">
-          <div class="door">
-            <span class="dnum">01 · LIBRARY</span>
-            <b>Unified Movies, TV &amp; Anime</b>
+          <a href="#architecture">
+            <span class="dnum">01</span>
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20M2 8h5M2 16h5M17 8h5M17 16h5"/></svg><b>Unified Movies, TV &amp; Anime</b></div>
             <p>One search bar, one SQLite database, one monitored library, and one atomic hardlink organizer — no more juggling duplicate configs between Radarr and Sonarr.</p>
+          </a>
+          <a href="#parser">
+            <span class="dnum">02</span>
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><b>Explainable Quality Scoring</b></div>
+            <p>Ships with Balanced 1080p, Compact HEVC/AV1, 4K HDR/DV, 4K Remux, and Anime Dual-Audio presets that explain every point awarded or rejected.</p>
+          </a>
+          <a href="https://demo.flickarr.com/" target="_blank" rel="noopener">
+            <span class="dnum">03</span>
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><b>Built-In Requests + FlickLedger</b></div>
+            <p>Accept community requests, approve straight into monitored downloads, and sync Trending, Philippines Movies, or personal FlickLedger watchlists in one click.</p>
+          </a>
+        </div>
+      </section>
+
+      <section id="architecture">
+        <h2>Core capabilities &amp; architecture</h2>
+        <div class="tools">
+          <a class="item" href="https://demo.flickarr.com/" target="_blank" rel="noopener">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><b>Unified Media Library</b></div>
+            <p>Tracks films, TV series, seasons, episodes, and anime in a single zero-CGO SQLite WAL database with zero cross-container drift.</p>
+            <div class="tags"><span class="tag">Movies</span><span class="tag">TV Series</span><span class="tag">SQLite WAL</span></div>
+          </a>
+          <a class="item" href="#parser">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><b>Transparent Quality Engine</b></div>
+            <p>Parses resolution, source, AV1/HEVC/H264 codec, Dolby Vision, HDR10+, Atmos/TrueHD, Dual-Audio, and CAM rejects with itemized reasons.</p>
+            <div class="tags"><span class="tag acc">5 Presets</span><span class="tag">AV1 / HEVC</span><span class="tag">DV / Atmos</span></div>
+          </a>
+          <a class="item" href="https://flickledger.com/" target="_blank" rel="noopener">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg><b>Native FlickLedger Discovery</b></div>
+            <p>Browse Trending Movies, Trending TV, Most Watched, Top Rated, Sci-Fi, and Philippines cinema right out of the box with zero API key setup.</p>
+            <div class="tags"><span class="tag">FlickLedger API</span><span class="tag">TMDB Optional</span><span class="tag">Smart Lists</span></div>
+          </a>
+          <a class="item" href="#quickstart">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><b>Torznab &amp; Prowlarr Indexers</b></div>
+            <p>Connect Prowlarr, Jackett, or any standard Torznab / Newznab feed. FlickArr scores every candidate live before handing off grabs.</p>
+            <div class="tags"><span class="tag">Torznab</span><span class="tag">Prowlarr</span><span class="tag">Auto-Score</span></div>
+          </a>
+          <a class="item" href="#quickstart">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><b>qBittorrent &amp; SABnzbd Bridge</b></div>
+            <p>Push grabs directly to your download clients, monitor live transfer progress, and keep seeding intact with hardlink-first imports.</p>
+            <div class="tags"><span class="tag">qBittorrent</span><span class="tag">SABnzbd</span><span class="tag">Hardlinks</span></div>
+          </a>
+          <a class="item" href="#pipeline">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg><b>Real-Time SSE &amp; Server Refresh</b></div>
+            <p>Sub-second Server-Sent Events keep every browser tab synced while automatic webhooks refresh Jellyfin, Plex, and Emby libraries.</p>
+            <div class="tags"><span class="tag acc">SSE Push</span><span class="tag">Jellyfin</span><span class="tag">Plex / Emby</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section id="pipeline">
+        <h2>End-to-end automation pipeline</h2>
+        <div class="card exh">
+          <div class="exh-h">
+            <span>SPECIMEN · REQUEST TO PLAYBACK FLOW</span>
+            <span class="live">SINGLE PROCESS · ZERO QUEUE BROKER</span>
           </div>
-          <div class="door">
-            <span class="dnum">02 · QUALITY ENGINE</span>
-            <b>Explainable Scoring Presets</b>
-            <p>Ships with Balanced 1080p, Compact HEVC/AV1, 4K HDR/DV, 4K Remux, and Anime Dual-Audio profiles that explain every point awarded or rejected.</p>
-          </div>
-          <div class="door">
-            <span class="dnum">03 · REQUESTS &amp; LISTS</span>
-            <b>Built-In Portal + FlickLedger</b>
-            <p>Accept community requests, approve directly into monitored downloads, and sync Trending, Philippines Movies, or personal FlickLedger watchlists in one click.</p>
+          <div class="flow">
+            <div class="step">
+              <div class="sk"><span>01 · DISCOVER</span><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+              <b>Catalog &amp; Requests</b>
+              <span>Browse FlickLedger Open Lists, accept family requests, or sync public watchlists into your monitored store.</span>
+            </div>
+            <div class="step hi">
+              <div class="sk"><span>02 · SCORE</span><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+              <b>Explainable Ranking</b>
+              <span>Query Torznab / Prowlarr feeds and score every candidate against your profile with full rule transparency.</span>
+            </div>
+            <div class="step">
+              <div class="sk"><span>03 · TRANSFER</span><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+              <b>Live Client Tracking</b>
+              <span>Send top-ranked grabs to qBittorrent or SABnzbd and stream transfer status live over SSE.</span>
+            </div>
+            <div class="step ok">
+              <div class="sk"><span>04 · ORGANIZE</span><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+              <b>Hardlink &amp; Refresh</b>
+              <span>Atomically hardlink into clean root folders and trigger Jellyfin, Plex, or Emby library scans.</span>
+            </div>
           </div>
         </div>
       </section>
@@ -231,10 +379,10 @@
             </select>
           </div>
           <div class="chips">
-            <button class="chip" type="button" data-sample="Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.Atmos.HEVC-FraMeSToR.mkv" data-prof="4k-remux">4K DV Remux</button>
-            <button class="chip" type="button" data-sample="Severance.S02E04.1080p.ATVP.WEB-DL.DDP5.1.AV1-NTb.mkv" data-prof="compact">TV Episode AV1</button>
-            <button class="chip" type="button" data-sample="Frieren.S01.1080p.BluRay.Dual-Audio.HEVC-EMBER" data-prof="anime">Anime Season Pack</button>
-            <button class="chip" type="button" data-sample="New.Blockbuster.2026.1080p.HDCAM.x264-FAKE.mkv" data-prof="balanced">HDCAM Reject</button>
+            <button class="chip" type="button" data-sample="Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.Atmos.HEVC-FraMeSToR.mkv" data-prof="4k-remux"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>4K DV Remux</button>
+            <button class="chip" type="button" data-sample="Severance.S02E04.1080p.ATVP.WEB-DL.DDP5.1.AV1-NTb.mkv" data-prof="compact"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>TV Episode AV1</button>
+            <button class="chip" type="button" data-sample="Frieren.S01.1080p.BluRay.Dual-Audio.HEVC-EMBER" data-prof="anime"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>Anime Season Pack</button>
+            <button class="chip" type="button" data-sample="New.Blockbuster.2026.1080p.HDCAM.x264-FAKE.mkv" data-prof="balanced"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>HDCAM Reject</button>
           </div>
           <div class="lab-out" id="labOut"></div>
         </div>
@@ -244,7 +392,7 @@
         <h2>Single binary vs. legacy five-container stack</h2>
         <div class="solo-grid">
           <div class="solo-box hi">
-            <div class="sh">FlickArr · Single Container</div>
+            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>FlickArr · Single Container</div>
             <p>One 28.2 MB Go binary with embedded React 19 UI and pure-Go SQLite WAL. Starts in under a second at ~6.5 MB RAM.</p>
             <ul>
               <li>Movies, TV, Request Portal, and List Sync in one UI</li>
@@ -254,7 +402,7 @@
             </ul>
           </div>
           <div class="solo-box">
-            <div class="sh">Legacy *arr Stack · 4–5 Containers</div>
+            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>Legacy *arr Stack · 4–5 Containers</div>
             <p>Separate Radarr, Sonarr, Overseerr/Jellyseerr, and Bazarr stacks that eat 1.5–3 GB RAM and require linking API keys across every app.</p>
             <ul>
               <li>Duplicated root folders, download clients, and indexer setups</li>
@@ -264,6 +412,18 @@
             </ul>
           </div>
         </div>
+        <div class="proof-strip">
+          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Single 28.2 MB Image</span>
+          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>~6.5 MB Idle RAM</span>
+          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Zero External DB</span>
+          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>MIT Open Source</span>
+        </div>
+        <div class="stat" aria-label="Verified benchmarks">
+          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>Docker Image</small><b>28.2 MB</b></div>
+          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4"/></svg>Idle Memory</small><b>6.5 MB</b></div>
+          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Quality Presets</small><b>5 Built-In</b></div>
+          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>External DBs</small><b>0 Required</b></div>
+        </div>
       </section>
 
       <section id="quickstart">
@@ -271,9 +431,9 @@
         <p class="lead">Pull the multi-arch container from GitHub Container Registry and open <code>http://localhost:8686</code>.</p>
         <div class="solo-grid">
           <div class="solo-box">
-            <div class="sh">docker-compose.yml</div>
+            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>docker-compose.yml</div>
             <div class="code-wrap">
-              <button class="copy-b" type="button" data-copy="composeCode">Copy</button>
+              <button class="copy-b" type="button" data-copy="composeCode"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
               <pre id="composeCode">services:
   flickarr:
     image: ghcr.io/akeness/flickarr:latest
@@ -290,9 +450,9 @@
             </div>
           </div>
           <div class="solo-box">
-            <div class="sh">One-Line Docker Run</div>
+            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>One-Line Docker Run</div>
             <div class="code-wrap">
-              <button class="copy-b" type="button" data-copy="runCode">Copy</button>
+              <button class="copy-b" type="button" data-copy="runCode"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
               <pre id="runCode">docker run -d --name flickarr \
   -p 8686:8686 \
   -v $(pwd)/config:/config \
@@ -304,10 +464,10 @@
         </div>
 
         <ul class="emp-list" aria-label="Core REST and SSE endpoints">
-          <li><div class="el"><span class="en">01</span><div><b>GET /api/events</b><span>Real-time Server-Sent Events (SSE) stream pushing library updates, grabs, scans, and requests.</span></div></div><span class="tag acc">SSE</span></li>
-          <li><div class="el"><span class="en">02</span><div><b>GET /api/discover?list=trending-movies</b><span>Zero-config live discovery powered by FlickLedger Open Lists (plus optional TMDB fallback).</span></div></div><span class="tag">REST</span></li>
-          <li><div class="el"><span class="en">03</span><div><b>POST /api/parse-test</b><span>Parse any release string and return its explainable point breakdown against any quality profile.</span></div></div><span class="tag ok">ENGINE</span></li>
-          <li><div class="el"><span class="en">04</span><div><b>GET /api/releases/search &amp; POST /api/releases/grab</b><span>Query Torznab/Prowlarr indexers, auto-score every candidate, and push directly to qBittorrent or SABnzbd.</span></div></div><span class="tag">AUTOMATION</span></li>
+          <li><div class="el"><span class="en">01</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/></svg>GET /api/events</b><span>Real-time Server-Sent Events (SSE) stream pushing library updates, grabs, scans, and requests.</span></div></div><span class="tag acc">SSE</span></li>
+          <li><div class="el"><span class="en">02</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>GET /api/discover?list=trending-movies</b><span>Zero-config live discovery powered by FlickLedger Open Lists (plus optional TMDB fallback).</span></div></div><span class="tag">REST</span></li>
+          <li><div class="el"><span class="en">03</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>POST /api/parse-test</b><span>Parse any release string and return its explainable point breakdown against any quality profile.</span></div></div><span class="tag ok">ENGINE</span></li>
+          <li><div class="el"><span class="en">04</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>GET /api/releases/search &amp; POST /api/releases/grab</b><span>Query Torznab/Prowlarr indexers, auto-score every candidate, and push directly to qBittorrent or SABnzbd.</span></div></div><span class="tag">AUTOMATION</span></li>
         </ul>
       </section>
 
@@ -315,9 +475,10 @@
         <h2>Open source &amp; sister ecosystem</h2>
         <p class="lead">FlickArr is MIT-licensed and developed in the open as the self-hosted companion to <a href="https://flickledger.com/">FlickLedger</a>. Contributions, indexer adapters, and PRs are welcome on GitHub.</p>
         <div class="cta">
-          <a class="btn" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">Star on GitHub</a>
-          <a class="btn o" href="https://flickledger.com/" target="_blank" rel="noopener">Explore FlickLedger</a>
-          <a class="btn o" href="https://markgagalac.com/" target="_blank" rel="noopener">Built by Mark Gagalac</a>
+          <a class="btn" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>Star on GitHub</a>
+          <a class="btn o" href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Try Live Demo</a>
+          <a class="btn o" href="https://flickledger.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg>Explore FlickLedger</a>
+          <a class="btn o" href="https://markgagalac.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>Mark Gagalac</a>
         </div>
       </section>
     </div>
@@ -327,6 +488,7 @@
     <div class="w">
       <div class="frow">
         <span>© 2026 FlickArr · flickarr.com · MIT License</span>
+        <a href="https://demo.flickarr.com/" target="_blank" rel="noopener">Live Demo</a>
         <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/akeness/flickarr/pkgs/container/flickarr" target="_blank" rel="noopener">GHCR</a>
         <a href="https://markgagalac.com/" target="_blank" rel="noopener">Mark Gagalac</a>
@@ -359,18 +521,29 @@
         try { localStorage.theme = next; } catch (e) {}
       });
 
+      // Close dropdown menu when clicking outside or on an internal link
+      var mn = document.getElementById('mn');
+      document.addEventListener('click', function (e) {
+        if (mn && mn.open && !mn.contains(e.target)) mn.open = false;
+      });
+      if (mn) {
+        mn.querySelectorAll('a').forEach(function (a) {
+          a.addEventListener('click', function () { mn.open = false; });
+        });
+      }
+
       document.querySelectorAll('[data-copy]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var el = document.getElementById(btn.dataset.copy);
+          var lbl = btn.querySelector('span');
           if (!el) return;
           navigator.clipboard && navigator.clipboard.writeText(el.textContent).then(function () {
-            btn.textContent = 'Copied';
-            setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+            if (lbl) lbl.textContent = 'Copied';
+            setTimeout(function () { if (lbl) lbl.textContent = 'Copy'; }, 1500);
           });
         });
       });
 
-      // Live Reference Build Telemetry (exact markgagalac.com pattern)
       try {
         var nav = performance.getEntriesByType('navigation')[0];
         if (nav) {
@@ -388,7 +561,6 @@
         }
       } catch (e) {}
 
-      // Interactive Release Parser Lab
       var PROFILES = {
         balanced: { min: 400, res: { '1080p': 800, '2160p': 350, '720p': 250, '480p': -300 }, src: { 'WEB-DL': 500, BluRay: 550, REMUX: 300, WEBRip: 300, HDTV: 150, CAM: -2000 }, codec: { HEVC: 160, AV1: 140, H264: 120 }, hdr: 80, atmos: 100, dual: 0 },
         compact: { min: 350, res: { '1080p': 850, '720p': 400, '2160p': 200, '480p': -200 }, src: { 'WEB-DL': 450, BluRay: 500, WEBRip: 350, REMUX: -400, HDTV: 150, CAM: -2000 }, codec: { AV1: 450, HEVC: 400, H264: 50 }, hdr: 60, atmos: 40, dual: 0 },

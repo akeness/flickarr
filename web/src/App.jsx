@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  Activity, Bookmark, Check, Download, ExternalLink, Folder, HardDrive,
-  Inbox, ListVideo, Moon, Plus, Radio, RefreshCw, Search, Server, Sliders,
+  Activity, Bookmark, Check, Compass, Download, ExternalLink, Film, Folder, HardDrive,
+  Inbox, LayoutDashboard, ListVideo, Moon, Plus, Radio, RefreshCw, Search, Server, Sliders,
   Sun, Trash2, X, Zap,
 } from 'lucide-react';
 import { apiFetch, fmtBytes, subscribeEvents, timeAgo } from './api.js';
@@ -204,13 +204,13 @@ export default function App() {
   const filteredLib = library.filter((x) => libType === 'all' || x.mediaType === libType);
 
   const navItems = [
-    { id: 'dashboard', label: 'Overview' },
-    { id: 'discover', label: 'Discover' },
-    { id: 'library', label: 'Library', cnt: library.length },
-    { id: 'requests', label: 'Requests', cnt: stats.pendingRequests || 0 },
-    { id: 'queue', label: 'Queue', cnt: (dash?.queue || []).length },
-    { id: 'lists', label: 'Lists' },
-    { id: 'settings', label: 'Settings' },
+    { id: 'dashboard', label: 'Overview', Icon: LayoutDashboard },
+    { id: 'discover', label: 'Discover', Icon: Compass },
+    { id: 'library', label: 'Library', Icon: Film, cnt: library.length },
+    { id: 'requests', label: 'Requests', Icon: Inbox, cnt: stats.pendingRequests || 0 },
+    { id: 'queue', label: 'Queue', Icon: Activity, cnt: (dash?.queue || []).length },
+    { id: 'lists', label: 'Lists', Icon: ListVideo },
+    { id: 'settings', label: 'Settings', Icon: Sliders },
   ];
 
   const metaByTab = {
@@ -227,13 +227,15 @@ export default function App() {
     <>
       <header className="hdr">
         <div className="w">
-          <button className="logo" type="button" onClick={() => setTab('dashboard')}>
-            Flick<b>Arr</b><i aria-hidden="true" />
+          <button className="logo" type="button" onClick={() => setTab('dashboard')} aria-label="FlickArr overview">
+            <img src="/favicon.svg" alt="" width="30" height="30" className="logo-mark" />
+            <span>Flick<b>Arr</b></span>
           </button>
           <span className="tl">v{dash?.version || '0.1.0'} · unified</span>
           <nav className="nav" aria-label="App navigation">
             {navItems.map((n) => (
               <button key={n.id} type="button" className={`nav-link ${tab === n.id ? 'act' : ''}`} onClick={() => setTab(n.id)}>
+                <n.Icon size={14} />
                 {n.label}
                 {typeof n.cnt === 'number' && n.cnt > 0 ? <span className="nav-cnt">{n.cnt}</span> : null}
               </button>
@@ -257,6 +259,7 @@ export default function App() {
       <div className="mob-nav" role="tablist" aria-label="Mobile navigation">
         {navItems.map((n) => (
           <button key={n.id} type="button" className={`nav-link ${tab === n.id ? 'act' : ''}`} onClick={() => setTab(n.id)}>
+            <n.Icon size={13} />
             {n.label}
             {typeof n.cnt === 'number' && n.cnt > 0 ? <span className="nav-cnt">{n.cnt}</span> : null}
           </button>
