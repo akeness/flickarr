@@ -1,8 +1,8 @@
 # Binaries & build outputs
-flickarr
-flickarr.exe
-bin/
-dist/
+/flickarr
+/flickarr.exe
+/bin/
+/dist/
 web/dist/
 web/node_modules/
 
