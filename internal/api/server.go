@@ -22,6 +22,7 @@ import (
 	"github.com/akeness/flickarr/internal/migrate"
 	"github.com/akeness/flickarr/internal/parser"
 	"github.com/akeness/flickarr/internal/scanner"
+	"github.com/akeness/flickarr/internal/storage"
 	"github.com/akeness/flickarr/internal/subtitles"
 	"github.com/akeness/flickarr/internal/updater"
 	"github.com/akeness/flickarr/web"
@@ -50,13 +51,32 @@ func NewServer(cfg config.Config, store *db.Store, meta *metadata.Client, bus *e
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
-	s.mux.ServeHTTP(w, r)
+	s.withAuth(s.mux).ServeHTTP(w, r)
 }
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("/api/health", s.handleHealth)
 	s.mux.HandleFunc("/api/events", s.handleSSE)
 	s.mux.HandleFunc("/api/dashboard", s.handleDashboard)
+
+	// Built-In Auth, Family Accounts & Security
+	s.mux.HandleFunc("/api/auth/me", s.handleAuthMe)
+	s.mux.HandleFunc("/api/auth/login", s.handleAuthLogin)
+	s.mux.HandleFunc("/api/auth/logout", s.handleAuthLogout)
+	s.mux.HandleFunc("/api/auth/password", s.handleAuthPassword)
+	s.mux.HandleFunc("/api/settings/auth", s.handleAuthSettings)
+	s.mux.HandleFunc("/api/users", s.handleUsers)
+	s.mux.HandleFunc("/api/users/", s.handleUserItem)
+
+	// First-Class Storage Targets (Local, Mount, Cloudflare R2, B2, S3, WebDAV, SFTP, .strm Offload)
+	s.mux.HandleFunc("/api/storage", s.handleStorage)
+	s.mux.HandleFunc("/api/storage/test", s.handleStorageTest)
+	s.mux.HandleFunc("/api/storage/create-bucket", s.handleStorageCreateBucket)
+	s.mux.HandleFunc("/api/storage/browse", s.handleStorageBrowse)
+	s.mux.HandleFunc("/api/storage/detect", s.handleStorageDetect)
+	s.mux.HandleFunc("/api/storage/import-rclone", s.handleStorageImportRclone)
+	s.mux.HandleFunc("/api/storage/offload", s.handleStorageOffload)
+	s.mux.HandleFunc("/api/storage/", s.handleStorageItem)
 
 	// Discover, Open Lists & Smart Search (powered natively by FlickLedger Open API + optional TMDB)
 	s.mux.HandleFunc("/api/open-lists", s.handleOpenLists)
@@ -208,6 +228,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		"queue":             downloader.FetchAllQueues(s.Store.ListDownloadClients()),
 		"requests":          s.Store.ListRequests(),
 		"shelves":           s.Store.ListShelves(),
+		"storageTargets":    storage.EnrichDiskUsage(s.Store.ListStorageTargets(false)),
 	})
 }
 
@@ -912,6 +933,30 @@ func (s *Server) handleRequests(w http.ResponseWriter, r *http.Request) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			writeJSON(w, 400, map[string]any{"error": "invalid json"})
 			return
+		}
+		if u := currentUser(r); u != nil {
+			if strings.TrimSpace(body.RequestedBy) == "" || body.RequestedBy == "local" {
+				if u.DisplayName != "" {
+					body.RequestedBy = u.DisplayName
+				} else {
+					body.RequestedBy = u.Username
+				}
+			}
+			// Auto-approve requests from trusted family accounts with autoApprove enabled
+			if u.AutoApprove && body.Status == "" {
+				body.Status = "approved"
+				_, _ = s.Store.UpsertLibraryItem(db.LibraryItem{
+					MediaType:      body.MediaType,
+					TMDBID:         body.TMDBID,
+					Title:          body.Title,
+					Year:           body.Year,
+					PosterURL:      body.PosterURL,
+					QualityProfile: body.QualityProfile,
+					ShelfSlug:      body.ShelfSlug,
+					Status:         "wanted",
+					Monitored:      true,
+				})
+			}
 		}
 		saved, err := s.Store.AddRequest(body)
 		if err != nil {

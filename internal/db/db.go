@@ -363,7 +363,7 @@ func (s *Store) migrate() error {
 			dl.Name, dl.URL, dl.MT,
 		)
 	}
-	return nil
+	return s.migrateAuthAndStorage()
 }
 
 func (s *Store) LogActivity(kind, title, detail string) {

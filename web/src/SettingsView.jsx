@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRightLeft, Check, Copy, Cpu, Download, Folder, HardDrive, History, Layers,
-  Plus, Radar, RefreshCw, RotateCcw, Save, Server, Shield, Sliders, Sparkles,
+  Lock, Plus, Radar, RefreshCw, RotateCcw, Save, Server, Shield, Sliders, Sparkles,
   Subtitles, Trash2, Zap,
 } from 'lucide-react';
 import { apiFetch, fmtBytes, timeAgo } from './api.js';
+import StoragePanel from './StoragePanel.jsx';
+import SecurityPanel from './SecurityPanel.jsx';
 
 const NO_AUTOFILL = {
   autoComplete: 'off',
@@ -69,6 +71,7 @@ const SHELF_TEMPLATES = [
 ];
 
 const SUBTABS = [
+  { id: 'storage', label: 'Storage', Icon: HardDrive },
   { id: 'profiles', label: 'Quality & Size Limits', Icon: Sliders },
   { id: 'rules', label: 'Release Rules', Icon: Shield },
   { id: 'shelves', label: 'Shelves & Routing', Icon: Layers },
@@ -76,6 +79,7 @@ const SUBTABS = [
   { id: 'media', label: 'Media & Naming', Icon: Folder },
   { id: 'integrations', label: 'Integrations & Detect', Icon: Server },
   { id: 'migrate', label: 'Migrate Radarr/Sonarr', Icon: ArrowRightLeft },
+  { id: 'security', label: 'Security & Users', Icon: Lock },
   { id: 'system', label: 'System & Updates', Icon: Cpu },
 ];
 
@@ -88,9 +92,9 @@ function fmtEtaShort(sec) {
 
 export default function SettingsView({
   subtab, setSubtab, dash, profiles, shelves, indexers, clients, roots, servers,
-  reloadAll, flash, setBusy, askConfirm, jobProg,
+  reloadAll, flash, setBusy, askConfirm, jobProg, currentUser, authDisabled, onAuthRefresh,
 }) {
-  const activeSub = SUBTABS.some((s) => s.id === subtab) ? subtab : 'profiles';
+  const activeSub = SUBTABS.some((s) => s.id === subtab) ? subtab : 'storage';
 
   // Profile editor state
   const [editSlug, setEditSlug] = useState(profiles[0]?.slug || 'balanced-1080p');
@@ -488,6 +492,17 @@ export default function SettingsView({
           </button>
         ))}
       </div>
+
+      {/* 0. FIRST-CLASS STORAGE TARGETS (LOCAL, MOUNT, R2, B2, S3, WEBDAV, SFTP) */}
+      {activeSub === 'storage' && (
+        <StoragePanel
+          dash={dash}
+          reloadAll={reloadAll}
+          flash={flash}
+          setBusy={setBusy}
+          askConfirm={askConfirm}
+        />
+      )}
 
       {/* 1. QUALITY PROFILES & FILE SIZE LIMITS */}
       {activeSub === 'profiles' && (
@@ -1034,8 +1049,8 @@ export default function SettingsView({
           <div className="grid-2">
             {/* Indexers */}
             <div className="card">
-              <div className="exh-h"><span>INDEXERS (TORZNAB / PROWLARR)</span><span>{indexers.length} ACTIVE</span></div>
-              <form className="form-stack" onSubmit={async (e) => {
+              <div className="exh-h"><span>INDEXERS (TORZNAB / PROWLARR / NEWZNAB)</span><span>{indexers.length} ACTIVE</span></div>
+              <form className="form-stack" autoComplete="off" onSubmit={async (e) => {
                 e.preventDefault();
                 await apiFetch('/api/indexers', { method: 'POST', body: JSON.stringify(newIdx) });
                 setNewIdx({ name: '', protocol: 'torznab', url: '', apiKey: '' });
@@ -1043,16 +1058,16 @@ export default function SettingsView({
                 reloadAll();
               }}>
                 <div className="form-row">
-                  <input className="in" placeholder="Name (e.g. Prowlarr)" value={newIdx.name} onChange={(e) => setNewIdx({ ...newIdx, name: e.target.value })} required />
+                  <input {...NO_AUTOFILL} className="in" name="idx_label" placeholder="Name (e.g. Prowlarr or NZBGeek)" value={newIdx.name} onChange={(e) => setNewIdx({ ...newIdx, name: e.target.value })} required />
                   <select className="sel" value={newIdx.protocol} onChange={(e) => setNewIdx({ ...newIdx, protocol: e.target.value })}>
                     <option value="torznab">Torznab</option>
                     <option value="newznab">Newznab</option>
                   </select>
                 </div>
-                <input {...NO_AUTOFILL} className="in mono" placeholder="http://prowlarr:9696/1/api" value={newIdx.url} onChange={(e) => setNewIdx({ ...newIdx, url: e.target.value })} required />
-                <div className="form-row">
-                  <input {...NO_AUTOFILL} className="in mono secret" type="text" placeholder="API Key" value={newIdx.apiKey} onChange={(e) => setNewIdx({ ...newIdx, apiKey: e.target.value })} />
-                  <button className="btn" type="submit">Add Indexer</button>
+                <input {...NO_AUTOFILL} className="in mono" name="idx_endpoint" placeholder="https://api.nzbgeek.info or http://prowlarr:9696/1/api" value={newIdx.url} onChange={(e) => setNewIdx({ ...newIdx, url: e.target.value })} required />
+                <input {...NO_AUTOFILL} className="in mono" name="idx_token" type="text" placeholder="Full Indexer API Key (visible while pasting)" value={newIdx.apiKey} onChange={(e) => setNewIdx({ ...newIdx, apiKey: e.target.value })} />
+                <div className="bar" style={{ marginBottom: 0, justifyContent: 'flex-end' }}>
+                  <button className="btn acc" type="submit"><Plus size={13} /> Add Indexer</button>
                 </div>
               </form>
               <ul className="list">
@@ -1078,7 +1093,7 @@ export default function SettingsView({
             {/* Download Clients */}
             <div className="card">
               <div className="exh-h"><span>DOWNLOAD CLIENTS</span><span>{clients.length} ACTIVE</span></div>
-              <form className="form-stack" onSubmit={async (e) => {
+              <form className="form-stack" autoComplete="off" onSubmit={async (e) => {
                 e.preventDefault();
                 await apiFetch('/api/clients', { method: 'POST', body: JSON.stringify(newClient) });
                 setNewClient({ name: '', kind: 'qbittorrent', url: '', username: '', password: '', apiKey: '', category: 'flickarr' });
@@ -1086,17 +1101,23 @@ export default function SettingsView({
                 reloadAll();
               }}>
                 <div className="form-row">
-                  <input className="in" placeholder="Name (e.g. qBit)" value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} required />
+                  <input {...NO_AUTOFILL} className="in" name="dl_label" placeholder="Name (e.g. SABnzbd or qBit)" value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} required />
                   <select className="sel" value={newClient.kind} onChange={(e) => setNewClient({ ...newClient, kind: e.target.value })}>
                     <option value="qbittorrent">qBittorrent</option>
                     <option value="sabnzbd">SABnzbd</option>
                   </select>
                 </div>
-                <input {...NO_AUTOFILL} className="in mono" placeholder="http://qbittorrent:8080" value={newClient.url} onChange={(e) => setNewClient({ ...newClient, url: e.target.value })} required />
-                <div className="form-row">
-                  <input {...NO_AUTOFILL} className="in" placeholder="Username / API Key" value={newClient.kind === 'sabnzbd' ? newClient.apiKey : newClient.username} onChange={(e) => setNewClient(newClient.kind === 'sabnzbd' ? { ...newClient, apiKey: e.target.value } : { ...newClient, username: e.target.value })} />
-                  {newClient.kind !== 'sabnzbd' && <input {...NO_AUTOFILL} className="in secret" type="text" placeholder="Password" value={newClient.password} onChange={(e) => setNewClient({ ...newClient, password: e.target.value })} />}
-                  <button className="btn" type="submit">Add Client</button>
+                <input {...NO_AUTOFILL} className="in mono" name="dl_endpoint" placeholder={newClient.kind === 'sabnzbd' ? 'http://127.0.0.1:8080' : 'http://127.0.0.1:8081'} value={newClient.url} onChange={(e) => setNewClient({ ...newClient, url: e.target.value })} required />
+                {newClient.kind === 'sabnzbd' ? (
+                  <input {...NO_AUTOFILL} className="in mono" name="sab_token" type="text" placeholder="Full SABnzbd API Key (visible while pasting)" value={newClient.apiKey} onChange={(e) => setNewClient({ ...newClient, apiKey: e.target.value })} />
+                ) : (
+                  <div className="form-row">
+                    <input {...NO_AUTOFILL} className="in" name="qbt_acct" type="text" placeholder="WebUI Account (optional on localhost)" value={newClient.username} onChange={(e) => setNewClient({ ...newClient, username: e.target.value })} />
+                    <input {...NO_AUTOFILL} className="in secret" name="qbt_cred" type="text" placeholder="WebUI Access Secret" value={newClient.password} onChange={(e) => setNewClient({ ...newClient, password: e.target.value })} />
+                  </div>
+                )}
+                <div className="bar" style={{ marginBottom: 0, justifyContent: 'flex-end' }}>
+                  <button className="btn acc" type="submit"><Plus size={13} /> Add Client</button>
                 </div>
               </form>
               <ul className="list">
@@ -1122,7 +1143,7 @@ export default function SettingsView({
             {/* Media Servers */}
             <div className="card" style={{ gridColumn: '1 / -1' }}>
               <div className="exh-h"><span>MEDIA SERVERS (JELLYFIN / PLEX / EMBY)</span><span>{servers.length} LINKED</span></div>
-              <form className="form-stack" onSubmit={async (e) => {
+              <form className="form-stack" autoComplete="off" onSubmit={async (e) => {
                 e.preventDefault();
                 await apiFetch('/api/servers', { method: 'POST', body: JSON.stringify(newServer) });
                 setNewServer({ name: '', kind: 'jellyfin', url: '', apiKey: '' });
@@ -1130,15 +1151,17 @@ export default function SettingsView({
                 reloadAll();
               }}>
                 <div className="form-row">
-                  <input {...NO_AUTOFILL} className="in" placeholder="Name (e.g. Home Jellyfin)" value={newServer.name} onChange={(e) => setNewServer({ ...newServer, name: e.target.value })} required />
+                  <input {...NO_AUTOFILL} className="in" name="srv_label" placeholder="Name (e.g. Home Jellyfin)" value={newServer.name} onChange={(e) => setNewServer({ ...newServer, name: e.target.value })} required />
                   <select className="sel" value={newServer.kind} onChange={(e) => setNewServer({ ...newServer, kind: e.target.value })}>
                     <option value="jellyfin">Jellyfin</option>
                     <option value="plex">Plex</option>
                     <option value="emby">Emby</option>
                   </select>
-                  <input {...NO_AUTOFILL} className="in mono" placeholder="http://jellyfin:8096" value={newServer.url} onChange={(e) => setNewServer({ ...newServer, url: e.target.value })} required />
-                  <input {...NO_AUTOFILL} className="in mono secret" type="text" placeholder="API Key / X-Plex-Token" value={newServer.apiKey} onChange={(e) => setNewServer({ ...newServer, apiKey: e.target.value })} />
-                  <button className="btn" type="submit">Add Server</button>
+                  <input {...NO_AUTOFILL} className="in mono" name="srv_endpoint" placeholder="http://jellyfin:8096" value={newServer.url} onChange={(e) => setNewServer({ ...newServer, url: e.target.value })} required />
+                </div>
+                <input {...NO_AUTOFILL} className="in mono" name="srv_token" type="text" placeholder="Full API Key / X-Plex-Token (visible while pasting)" value={newServer.apiKey} onChange={(e) => setNewServer({ ...newServer, apiKey: e.target.value })} />
+                <div className="bar" style={{ marginBottom: 0, justifyContent: 'flex-end' }}>
+                  <button className="btn acc" type="submit"><Plus size={13} /> Add Server</button>
                 </div>
               </form>
               <ul className="list">
@@ -1250,6 +1273,18 @@ export default function SettingsView({
             )}
           </div>
         </div>
+      )}
+
+      {/* 6B. SECURITY, ADMIN LOGIN & FAMILY ACCOUNTS */}
+      {activeSub === 'security' && (
+        <SecurityPanel
+          currentUser={currentUser}
+          authDisabled={authDisabled}
+          onAuthRefresh={onAuthRefresh}
+          flash={flash}
+          setBusy={setBusy}
+          askConfirm={askConfirm}
+        />
       )}
 
       {/* 7. SYSTEM — UPDATES, VERSION SWITCHER, ROLLBACK & DB BACKUPS */}

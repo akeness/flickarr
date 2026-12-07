@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
-  Activity, AlertTriangle, Bookmark, Check, Compass, Download, ExternalLink, Film, HardDrive,
-  Inbox, Layers, LayoutDashboard, ListVideo, Moon, Plus, Radio, RefreshCw, Search, Shield,
+  Activity, AlertTriangle, Bookmark, Check, Cloud, Compass, Download, ExternalLink, Film, HardDrive,
+  Inbox, Layers, LayoutDashboard, ListVideo, Lock, LogOut, Moon, Plus, Radio, RefreshCw, Search, Shield,
   Sliders, Sparkles, Subtitles, Sun, Trash2, X, Zap,
 } from 'lucide-react';
 import { apiFetch, fmtBytes, subscribeEvents, timeAgo } from './api.js';
 import SettingsView from './SettingsView.jsx';
+import LoginView from './LoginView.jsx';
 
 const MEDIA_TYPES = [
   { id: 'all', label: 'All' },
@@ -59,7 +60,7 @@ function parseRoute() {
   const parts = path.split('/').filter(Boolean);
   const sp = new URLSearchParams(window.location.search);
   let tab = 'dashboard';
-  let settingsSub = 'profiles';
+  let settingsSub = 'storage';
   if (parts.length > 0 && VALID_TABS.has(parts[0])) {
     tab = parts[0];
     if (tab === 'settings' && parts[1]) settingsSub = parts[1];
@@ -98,7 +99,29 @@ export default function App() {
   const [busy, setBusy] = useState('');
   const [jobProg, setJobProg] = useState(null);
   const jobClearTimer = useRef(null);
+  const [authState, setAuthState] = useState({ ready: false, authenticated: false, authDisabled: false, defaultPasswordActive: false, user: null, version: '0.4.0' });
   const [liveConnected, setLiveConnected] = useState(false);
+
+  const checkAuth = useCallback(async () => {
+    try {
+      const d = await apiFetch('/api/auth/me');
+      setAuthState({
+        ready: true,
+        authenticated: !!d.authenticated,
+        authDisabled: !!d.authDisabled,
+        defaultPasswordActive: !!d.defaultPasswordActive,
+        user: d.user || null,
+        version: d.version || '0.4.0',
+      });
+      if (d.user && d.user.role !== 'admin') {
+        setTabState((cur) => (cur === 'discover' || cur === 'requests' ? cur : 'discover'));
+      }
+    } catch {
+      setAuthState((s) => ({ ...s, ready: true, authenticated: false }));
+    }
+  }, []);
+
+  useEffect(() => { checkAuth(); }, [checkAuth]);
 
   const [dash, setDash] = useState(null);
   const [library, setLibrary] = useState([]);
@@ -314,8 +337,11 @@ export default function App() {
   }, [discQuery, discList, discType, discCountry, discGenre, discDecade, discMinRating, discSort, flash]);
 
   useEffect(() => {
+    if (!authState.ready || (!authState.authenticated && !authState.authDisabled)) return;
     loadCore();
-    loadSettings();
+    if (!authState.user || authState.user.role === 'admin') {
+      loadSettings();
+    }
     const unsub = subscribeEvents((ev) => {
       if (ev.type === 'connected') {
         setLiveConnected(true);
@@ -333,7 +359,7 @@ export default function App() {
       }
     });
     return unsub;
-  }, [loadCore, loadSettings]);
+  }, [authState.ready, authState.authenticated, authState.authDisabled, authState.user?.role, loadCore, loadSettings]);
 
   // Live Search (250ms debounced search-as-you-type in Discover!)
   useEffect(() => {
@@ -574,7 +600,11 @@ export default function App() {
     return acc;
   }, {});
 
-  const navItems = [
+  const isAdmin = authState.authDisabled || !authState.user || authState.user.role === 'admin';
+  const storageTargets = dash?.storageTargets || [];
+  const cloudTargets = storageTargets.filter((t) => ['r2', 'b2', 's3', 'webdav'].includes(t.provider));
+
+  const navItems = isAdmin ? [
     { id: 'dashboard', label: 'Overview', Icon: LayoutDashboard },
     { id: 'discover', label: 'Discover', Icon: Compass },
     { id: 'library', label: 'Library', Icon: Film, cnt: library.length },
@@ -582,7 +612,66 @@ export default function App() {
     { id: 'queue', label: 'Queue', Icon: Activity, cnt: (dash?.queue || []).length },
     { id: 'lists', label: 'Lists', Icon: ListVideo },
     { id: 'settings', label: 'Settings', Icon: Sliders },
+  ] : [
+    { id: 'discover', label: 'Discover', Icon: Compass },
+    { id: 'requests', label: 'Requests', Icon: Inbox, cnt: stats.pendingRequests || 0 },
   ];
+
+  async function handleLogout() {
+    await apiFetch('/api/auth/logout', { method: 'POST' });
+    setAuthState((s) => ({ ...s, authenticated: false, user: null }));
+  }
+
+  async function offloadItemToCloud(it) {
+    if (cloudTargets.length === 0) {
+      navigate('settings', { sub: 'storage' });
+      return;
+    }
+    const target = cloudTargets[0];
+    const ok = await askConfirm({
+      tone: 'accent',
+      title: `Upload "${it.title}" to ${target.name}?`,
+      message: `Stream upload directly to ${target.provider.toUpperCase()} (${target.bucket || target.endpoint})${target.mode === 'cloud_strm' ? ' and generate a local .strm file for Jellyfin/Emby Direct Play' : ''}.`,
+      detail: 'Safe: Your local video file will be kept (mirror mode). Progress & ETA stream live.',
+      confirmText: `Upload to ${target.provider.toUpperCase()}`,
+    });
+    if (!ok) return;
+    setBusy(`Uploading ${it.title} to ${target.name}...`);
+    try {
+      const d = await apiFetch('/api/storage/offload', {
+        method: 'POST',
+        body: JSON.stringify({ targetId: target.id, libraryId: it.id, deleteLocal: false }),
+      });
+      flash(`Uploaded "${it.title}" → ${d.result?.strmPath || d.result?.objectKey || target.name}`);
+    } catch (err) {
+      flash(err.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  if (!authState.ready) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
+        <div className="mmeta">Loading FlickArr...</div>
+      </div>
+    );
+  }
+
+  if (!authState.authenticated && !authState.authDisabled) {
+    return (
+      <LoginView
+        defaultPasswordActive={authState.defaultPasswordActive}
+        version={authState.version}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onSuccess={(user) => {
+          setAuthState((s) => ({ ...s, authenticated: true, user }));
+          if (user.role !== 'admin') setTabState('discover');
+        }}
+      />
+    );
+  }
 
   const metaByTab = {
     dashboard: { kick: '01 / Mission Control', title: 'Overview & System Status' },
@@ -615,16 +704,23 @@ export default function App() {
             <button className="btn o xs" type="button" onClick={() => setCmdOpen(true)} title="Smart Search (Ctrl+K)">
               <Search size={13} /> Search <span className="kbd">⌘K</span>
             </button>
-            <button className="btn o xs" type="button" onClick={async () => {
-              setBusy('Scanning root folders & notifying media servers...');
-              try {
-                const d = await apiFetch('/api/scan', { method: 'POST' });
-                flash(`Scanned ${d.roots} root(s): ${d.files} file(s), notified ${d.serversNotified} server(s)`);
-                loadCore();
-              } finally { setBusy(''); }
-            }}>
-              <HardDrive size={13} /> Scan
-            </button>
+            {isAdmin && (
+              <button className="btn o xs" type="button" onClick={async () => {
+                setBusy('Scanning root folders & notifying media servers...');
+                try {
+                  const d = await apiFetch('/api/scan', { method: 'POST' });
+                  flash(`Scanned ${d.roots} root(s): ${d.files} file(s), notified ${d.serversNotified} server(s)`);
+                  loadCore();
+                } finally { setBusy(''); }
+              }}>
+                <HardDrive size={13} /> Scan
+              </button>
+            )}
+            {!authState.authDisabled && authState.user && (
+              <button className="btn o xs" type="button" onClick={handleLogout} title={`Signed in as ${authState.user.username} (${authState.user.role})`}>
+                <LogOut size={13} /> {authState.user.username}
+              </button>
+            )}
             <button className="tg" type="button" onClick={toggleTheme} aria-label="Toggle light/dark theme" title="Toggle theme">
               {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             </button>
@@ -675,16 +771,71 @@ export default function App() {
             </div>
           </div>
 
+          {!authState.authDisabled && authState.user?.mustChangePassword && (
+            <div className="notice" style={{ borderLeftColor: 'var(--warn)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+              <span><Lock size={13} style={{ verticalAlign: '-2px', marginRight: 6 }} /><strong>Security reminder:</strong> You are using the default install password (<code>flickarr</code>). Change it now to secure this server.</span>
+              <button className="btn acc xs" type="button" onClick={() => navigate('settings', { sub: 'security' })}>Change Password →</button>
+            </div>
+          )}
+
           {/* 01 OVERVIEW */}
-          {tab === 'dashboard' && (
+          {tab === 'dashboard' && isAdmin && (
             <>
               <div className="stat">
                 <div><small>Movies</small><b>{stats.movies || 0}</b></div>
                 <div><small>TV &amp; Anime</small><b>{stats.tv || 0}</b></div>
                 <div><small>Available</small><b className="ok">{stats.available || 0}</b></div>
                 <div><small>Wanted</small><b className="acc">{stats.wanted || 0}</b></div>
-                <div><small>Shelves</small><b>{shelves.length}</b></div>
+                <div><small>Storage Targets</small><b>{storageTargets.length}</b></div>
                 <div><small>Pending Requests</small><b className="warn">{stats.pendingRequests || 0}</b></div>
+              </div>
+
+              {/* First-Class Media Storage Strip (Local + Cloud R2/B2/S3/WebDAV/SFTP) */}
+              <div className="card" style={{ marginBottom: 16 }}>
+                <div className="exh-h">
+                  <span>MEDIA STORAGE LOCATIONS (LOCAL &amp; CLOUD)</span>
+                  <button className="btn acc xs" type="button" onClick={() => navigate('settings', { sub: 'storage' })}>
+                    <Plus size={12} /> {storageTargets.length === 0 ? 'Configure Storage First' : 'Manage / Add Cloud Storage'}
+                  </button>
+                </div>
+                {storageTargets.length === 0 ? (
+                  <div className="card-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                    <div>
+                      <div className="list-title">Step 1: Choose where your Movies, TV &amp; Anime live</div>
+                      <div className="list-sub">Connect a Local Disk, Network/rclone Mount, Cloudflare R2 ($0 egress), Backblaze B2, Hetzner Storage Box, or SFTP server.</div>
+                    </div>
+                    <button className="btn acc" type="button" onClick={() => navigate('settings', { sub: 'storage' })}>
+                      <Cloud size={14} /> Open Storage Wizard
+                    </button>
+                  </div>
+                ) : (
+                  <div className="card-body">
+                    <div className="grid-3">
+                      {storageTargets.map((st) => {
+                        const usedPct = st.totalBytes > 0 ? Math.min(100, Math.round(((st.totalBytes - st.freeBytes) / st.totalBytes) * 100)) : 0;
+                        return (
+                          <div key={st.id} style={{ padding: 12, border: '1px solid var(--line)', borderRadius: 6, background: 'var(--bg)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                              <strong style={{ fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                {st.provider === 'local' ? <HardDrive size={13} /> : <Cloud size={13} />} {st.name}
+                              </strong>
+                              <span className={`tag ${st.provider === 'r2' || st.provider === 'local' ? 'acc' : ''}`}>{st.provider.toUpperCase()}</span>
+                            </div>
+                            <div className="list-sub">{st.path || (st.bucket ? `bucket: ${st.bucket}` : st.endpoint)}</div>
+                            {st.totalBytes > 0 ? (
+                              <div>
+                                <div className="mmeta">{fmtBytes(st.freeBytes)} free / {fmtBytes(st.totalBytes)}</div>
+                                <div className="prog"><i style={{ width: `${usedPct}%` }} /></div>
+                              </div>
+                            ) : (
+                              <div className="mmeta">{st.mode === 'cloud_strm' ? 'Cloud + Local .strm streaming' : st.mode === 'cloud_mirror' ? 'Cloud Mirror / Backup' : 'Remote Target'}</div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid-2">
@@ -880,8 +1031,8 @@ export default function App() {
                               <button className="btn o xs" type="button" disabled><Check size={12} /> In Library</button>
                             ) : (
                               <>
-                                <button className="btn xs" type="button" onClick={() => openSmartAdd(item, 'add')}><Plus size={12} /> Add</button>
-                                <button className="btn o xs" type="button" onClick={() => openSmartAdd(item, 'request')} title="Request this title"><Bookmark size={12} /></button>
+                                {isAdmin && <button className="btn xs" type="button" onClick={() => openSmartAdd(item, 'add')}><Plus size={12} /> Add</button>}
+                                <button className={`btn ${isAdmin ? 'o' : 'acc'} xs`} type="button" onClick={() => openSmartAdd(item, 'request')} title="Request this title"><Bookmark size={12} />{!isAdmin ? ' Request' : ''}</button>
                               </>
                             )}
                           </div>
@@ -984,6 +1135,9 @@ export default function App() {
                             <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                               <button className="btn o xs" type="button" onClick={() => openReleaseSearch(it)}><Search size={12} /> Releases</button>{' '}
                               <button className="btn o xs" type="button" onClick={() => openSubSearch(it)} title="Hunt & Clean Subtitles"><Subtitles size={12} /> Subs</button>{' '}
+                              {cloudTargets.length > 0 && it.filePath && (
+                                <><button className="btn o xs" type="button" onClick={() => offloadItemToCloud(it)} title={`Upload to ${cloudTargets[0].name}`}><Cloud size={12} /> Cloud</button>{' '}</>
+                              )}
                               <button className="btn bad xs" type="button" onClick={async () => {
                                 await apiFetch(`/api/library/${it.id}`, { method: 'DELETE' });
                                 flash(`Removed "${it.title}"`);
@@ -1022,7 +1176,7 @@ export default function App() {
                       </div>
                       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                         <span className={`tag ${r.status === 'approved' ? 'ok' : r.status === 'declined' ? 'bad' : 'warn'}`}>{r.status}</span>
-                        {r.status === 'pending' && (
+                        {isAdmin && r.status === 'pending' && (
                           <>
                             <button className="btn acc xs" type="button" onClick={async () => {
                               await apiFetch(`/api/requests/${r.id}`, { method: 'POST', body: JSON.stringify({ action: 'approve' }) });
@@ -1186,7 +1340,7 @@ export default function App() {
           )}
 
           {/* 07 SETTINGS CONSOLE */}
-          {tab === 'settings' && (
+          {tab === 'settings' && isAdmin && (
             <SettingsView
               subtab={settingsSub}
               setSubtab={(sub) => navigate('settings', { sub })}
@@ -1202,6 +1356,9 @@ export default function App() {
               setBusy={setBusy}
               askConfirm={askConfirm}
               jobProg={jobProg}
+              currentUser={authState.user}
+              authDisabled={authState.authDisabled}
+              onAuthRefresh={checkAuth}
             />
           )}
         </div>
@@ -1278,8 +1435,8 @@ export default function App() {
                             </div>
                           </div>
                           <div style={{ display: 'flex', gap: 5 }}>
-                            <button className="btn xs" type="button" onClick={() => { setCmdOpen(false); openSmartAdd(it, 'add'); }}><Plus size={12} /> Add</button>
-                            <button className="btn o xs" type="button" onClick={() => { setCmdOpen(false); openSmartAdd(it, 'request'); }}><Bookmark size={12} /></button>
+                            {isAdmin && <button className="btn xs" type="button" onClick={() => { setCmdOpen(false); openSmartAdd(it, 'add'); }}><Plus size={12} /> Add</button>}
+                            <button className={`btn ${isAdmin ? 'o' : 'acc'} xs`} type="button" onClick={() => { setCmdOpen(false); openSmartAdd(it, 'request'); }}><Bookmark size={12} />{!isAdmin ? ' Request' : ''}</button>
                           </div>
                         </li>
                       ))}

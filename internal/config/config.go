@@ -14,6 +14,7 @@ type Config struct {
 	TMDBApiKey        string
 	DisableAutoDetect bool
 	DisableSelfUpdate bool
+	DisableAuth       bool
 	Version           string
 }
 
@@ -34,6 +35,7 @@ func Load(version string) Config {
 		TMDBApiKey:        tmdbKey,
 		DisableAutoDetect: envBool("FLICKARR_DISABLE_AUTODETECT"),
 		DisableSelfUpdate: envBool("FLICKARR_DISABLE_SELFUPDATE"),
+		DisableAuth:       envBool("FLICKARR_DISABLE_AUTH"),
 		Version:           version,
 	}
 }
