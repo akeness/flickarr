@@ -7,7 +7,7 @@ services:
     ports:
       - "8686:8686"
     environment:
-      - TZ=Asia/Manila
+      - TZ=UTC
       - FLICKARR_PORT=8686
       - FLICKARR_DATA_DIR=/config
       - FLICKARR_FLICKLEDGER_URL=https://flickledger.com

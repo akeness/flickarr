@@ -49,7 +49,7 @@ type rssItem struct {
 	} `xml:"attr"`
 }
 
-func SearchAll(indexers []db.Indexer, query, mediaType string, profile parser.ProfileWeights) []SearchResult {
+func SearchAll(indexers []db.Indexer, query, mediaType string, profile parser.ProfileWeights, rules parser.ReleaseRules) []SearchResult {
 	client := &http.Client{Timeout: 12 * time.Second}
 	results := []SearchResult{}
 	tParam := "movie"
@@ -87,7 +87,7 @@ func SearchAll(indexers []db.Indexer, query, mediaType string, profile parser.Pr
 					}
 				}
 			}
-			scored := parser.Score(it.Title, sz, profile)
+			scored := parser.ScoreWithRules(it.Title, sz, seeders, profile, rules)
 			results = append(results, SearchResult{
 				IndexerName: idx.Name,
 				Protocol:    idx.Protocol,

@@ -7,12 +7,13 @@ import (
 )
 
 type Config struct {
-	Port           string
-	DataDir        string
-	DBPath         string
-	FlickLedgerURL string
-	TMDBApiKey     string
-	Version        string
+	Port              string
+	DataDir           string
+	DBPath            string
+	FlickLedgerURL    string
+	TMDBApiKey        string
+	DisableAutoDetect bool
+	Version           string
 }
 
 func Load(version string) Config {
@@ -24,13 +25,16 @@ func Load(version string) Config {
 	if tmdbKey == "" {
 		tmdbKey = strings.TrimSpace(os.Getenv("TMDB_API_KEY"))
 	}
+	disableDetect := strings.EqualFold(strings.TrimSpace(os.Getenv("FLICKARR_DISABLE_AUTODETECT")), "true") ||
+		strings.TrimSpace(os.Getenv("FLICKARR_DISABLE_AUTODETECT")) == "1"
 	return Config{
-		Port:           port,
-		DataDir:        dataDir,
-		DBPath:         filepath.Join(dataDir, "flickarr.db"),
-		FlickLedgerURL: flURL,
-		TMDBApiKey:     tmdbKey,
-		Version:        version,
+		Port:              port,
+		DataDir:           dataDir,
+		DBPath:            filepath.Join(dataDir, "flickarr.db"),
+		FlickLedgerURL:    flURL,
+		TMDBApiKey:        tmdbKey,
+		DisableAutoDetect: disableDetect,
+		Version:           version,
 	}
 }
 

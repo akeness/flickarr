@@ -116,3 +116,39 @@ func NotifyMediaServers(servers []db.MediaServer) int {
 	}
 	return notified
 }
+
+// TestMediaServer verifies connectivity to a configured Jellyfin, Emby, or Plex server.
+func TestMediaServer(s db.MediaServer) error {
+	hc := &http.Client{Timeout: 8 * time.Second}
+	base := strings.TrimRight(strings.TrimSpace(s.URL), "/")
+	if base == "" {
+		return fmt.Errorf("server url is empty")
+	}
+	var req *http.Request
+	switch strings.ToLower(s.Kind) {
+	case "jellyfin", "emby":
+		if s.APIKey != "" {
+			req, _ = http.NewRequest("GET", base+"/System/Info", nil)
+			req.Header.Set("X-Emby-Token", s.APIKey)
+		} else {
+			req, _ = http.NewRequest("GET", base+"/System/Info/Public", nil)
+		}
+	case "plex":
+		u := base + "/identity"
+		if s.APIKey != "" {
+			u = fmt.Sprintf("%s/library/sections?X-Plex-Token=%s", base, s.APIKey)
+		}
+		req, _ = http.NewRequest("GET", u, nil)
+	default:
+		return fmt.Errorf("unsupported media server kind %q", s.Kind)
+	}
+	resp, err := hc.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		return fmt.Errorf("%s returned HTTP %d", s.Kind, resp.StatusCode)
+	}
+	return nil
+}

@@ -45,6 +45,8 @@ type ProfileWeights struct {
 	Name         string         `json:"name"`
 	Description  string         `json:"description"`
 	MinScore     int            `json:"minScore"`
+	UpgradeUntil int            `json:"upgradeUntil,omitempty"`
+	AutoUpgrade  bool           `json:"autoUpgrade"`
 	RejectCAM    bool           `json:"rejectCam"`
 	Resolution   map[string]int `json:"resolution"`
 	Source       map[string]int `json:"source"`
@@ -53,7 +55,37 @@ type ProfileWeights struct {
 	AtmosBonus   int            `json:"atmosBonus"`
 	DualAudio    int            `json:"dualAudioBonus"`
 	ProperBonus  int            `json:"properBonus"`
+	MinSizeGB    float64        `json:"minSizeGb,omitempty"`
 	MaxSizeGB    float64        `json:"maxSizeGb,omitempty"`
+	MinEpisodeMB float64        `json:"minEpisodeMb,omitempty"`
+	MaxEpisodeMB float64        `json:"maxEpisodeMb,omitempty"`
+	MaxPackGB    float64        `json:"maxPackGb,omitempty"`
+}
+
+type ReleaseRules struct {
+	Scope                  string   `json:"scope"` // global or shelf slug
+	MinSeeders             int      `json:"minSeeders"`
+	BlockedKeywords        []string `json:"blockedKeywords"`
+	RequiredKeywords       []string `json:"requiredKeywords"`
+	PreferredGroups        []string `json:"preferredGroups"`
+	PreferredGroupBonus    int      `json:"preferredGroupBonus"`
+	PreferredLanguages     []string `json:"preferredLanguages"`
+	DelayMinutes           int      `json:"delayMinutes"`
+	MaxConcurrentDownloads int      `json:"maxConcurrentDownloads"`
+}
+
+func DefaultRules() ReleaseRules {
+	return ReleaseRules{
+		Scope:                  "global",
+		MinSeeders:             2,
+		BlockedKeywords:        []string{"CAM", "HDCAM", "TS", "TELESYNC", "KORSUB", "HC", "SAMPLE"},
+		RequiredKeywords:       []string{},
+		PreferredGroups:        []string{"FraMeSToR", "NTb", "FLUX", "EMBER", "SubsPlease"},
+		PreferredGroupBonus:    150,
+		PreferredLanguages:     []string{"Original", "English"},
+		DelayMinutes:           0,
+		MaxConcurrentDownloads: 3,
+	}
 }
 
 var (
@@ -90,75 +122,105 @@ var (
 func DefaultProfiles() []ProfileWeights {
 	return []ProfileWeights{
 		{
-			Slug:        "balanced-1080p",
-			Name:        "Balanced 1080p",
-			Description: "Crisp 1080p WEB-DL & BluRay with smart HEVC/H.264 preference — ideal daily driver.",
-			MinScore:    400,
-			RejectCAM:   true,
-			Resolution:  map[string]int{"1080p": 800, "2160p": 350, "720p": 250, "480p": -300},
-			Source:      map[string]int{"WEB-DL": 500, "BluRay": 550, "REMUX": 300, "WEBRip": 300, "HDTV": 150, "CAM": -2000},
-			Codec:       map[string]int{"HEVC": 160, "AV1": 140, "H264": 120},
-			HDRBonus:    80,
-			AtmosBonus:  100,
-			ProperBonus: 60,
-			MaxSizeGB:   18,
+			Slug:         "balanced-1080p",
+			Name:         "Balanced 1080p",
+			Description:  "Crisp 1080p WEB-DL & BluRay with smart HEVC/H.264 preference — ideal daily driver.",
+			MinScore:     400,
+			UpgradeUntil: 1450,
+			AutoUpgrade:  true,
+			RejectCAM:    true,
+			Resolution:   map[string]int{"1080p": 800, "2160p": 350, "720p": 250, "480p": -300},
+			Source:       map[string]int{"WEB-DL": 500, "BluRay": 550, "REMUX": 300, "WEBRip": 300, "HDTV": 150, "CAM": -2000},
+			Codec:        map[string]int{"HEVC": 160, "AV1": 140, "H264": 120},
+			HDRBonus:     80,
+			AtmosBonus:   100,
+			ProperBonus:  60,
+			MinSizeGB:    0.8,
+			MaxSizeGB:    18,
+			MinEpisodeMB: 200,
+			MaxEpisodeMB: 3500,
+			MaxPackGB:    45,
 		},
 		{
-			Slug:        "compact-hevc-av1",
-			Name:        "Compact HEVC / AV1",
-			Description: "Storage-friendly modern AV1 & x265 encodes for high-efficiency Jellyfin/Plex servers.",
-			MinScore:    350,
-			RejectCAM:   true,
-			Resolution:  map[string]int{"1080p": 850, "720p": 400, "2160p": 200, "480p": -200},
-			Source:      map[string]int{"WEB-DL": 450, "BluRay": 500, "WEBRip": 350, "REMUX": -400, "HDTV": 150, "CAM": -2000},
-			Codec:       map[string]int{"AV1": 450, "HEVC": 400, "H264": 50},
-			HDRBonus:    60,
-			AtmosBonus:  40,
-			ProperBonus: 50,
-			MaxSizeGB:   6,
+			Slug:         "compact-hevc-av1",
+			Name:         "Compact HEVC / AV1",
+			Description:  "Storage-friendly modern AV1 & x265 encodes for high-efficiency Jellyfin/Plex servers.",
+			MinScore:     350,
+			UpgradeUntil: 1400,
+			AutoUpgrade:  true,
+			RejectCAM:    true,
+			Resolution:   map[string]int{"1080p": 850, "720p": 400, "2160p": 200, "480p": -200},
+			Source:       map[string]int{"WEB-DL": 450, "BluRay": 500, "WEBRip": 350, "REMUX": -400, "HDTV": 150, "CAM": -2000},
+			Codec:        map[string]int{"AV1": 450, "HEVC": 400, "H264": 50},
+			HDRBonus:     60,
+			AtmosBonus:   40,
+			ProperBonus:  50,
+			MinSizeGB:    0.4,
+			MaxSizeGB:    6,
+			MinEpisodeMB: 120,
+			MaxEpisodeMB: 1400,
+			MaxPackGB:    18,
 		},
 		{
-			Slug:        "4k-hdr-dv",
-			Name:        "4K HDR / Dolby Vision",
-			Description: "2160p Dolby Vision / HDR10+ WEB-DL & BluRay with Atmos / TrueHD audio.",
-			MinScore:    700,
-			RejectCAM:   true,
-			Resolution:  map[string]int{"2160p": 1200, "1080p": 300, "720p": -400, "480p": -800},
-			Source:      map[string]int{"BluRay": 650, "WEB-DL": 600, "REMUX": 500, "WEBRip": 200, "HDTV": -200, "CAM": -2000},
-			Codec:       map[string]int{"HEVC": 250, "AV1": 220, "H264": 40},
-			HDRBonus:    350,
-			AtmosBonus:  250,
-			ProperBonus: 80,
-			MaxSizeGB:   45,
+			Slug:         "4k-hdr-dv",
+			Name:         "4K HDR / Dolby Vision",
+			Description:  "2160p Dolby Vision / HDR10+ WEB-DL & BluRay with Atmos / TrueHD audio.",
+			MinScore:     700,
+			UpgradeUntil: 2300,
+			AutoUpgrade:  true,
+			RejectCAM:    true,
+			Resolution:   map[string]int{"2160p": 1200, "1080p": 300, "720p": -400, "480p": -800},
+			Source:       map[string]int{"BluRay": 650, "WEB-DL": 600, "REMUX": 500, "WEBRip": 200, "HDTV": -200, "CAM": -2000},
+			Codec:        map[string]int{"HEVC": 250, "AV1": 220, "H264": 40},
+			HDRBonus:     350,
+			AtmosBonus:   250,
+			ProperBonus:  80,
+			MinSizeGB:    4,
+			MaxSizeGB:    45,
+			MinEpisodeMB: 800,
+			MaxEpisodeMB: 10000,
+			MaxPackGB:    120,
 		},
 		{
-			Slug:        "4k-remux",
-			Name:        "4K Remux Archival",
-			Description: "Uncompressed 2160p BluRay Remux with lossless TrueHD Atmos / DTS-HD MA.",
-			MinScore:    1200,
-			RejectCAM:   true,
-			Resolution:  map[string]int{"2160p": 1400, "1080p": 100, "720p": -800, "480p": -1000},
-			Source:      map[string]int{"REMUX": 1200, "BluRay": 400, "WEB-DL": 150, "WEBRip": -300, "HDTV": -500, "CAM": -3000},
-			Codec:       map[string]int{"HEVC": 200, "AV1": 100, "H264": 50},
-			HDRBonus:    300,
-			AtmosBonus:  350,
-			ProperBonus: 100,
-			MaxSizeGB:   120,
+			Slug:         "4k-remux",
+			Name:         "4K Remux Archival",
+			Description:  "Uncompressed 2160p BluRay Remux with lossless TrueHD Atmos / DTS-HD MA.",
+			MinScore:     1200,
+			UpgradeUntil: 3200,
+			AutoUpgrade:  true,
+			RejectCAM:    true,
+			Resolution:   map[string]int{"2160p": 1400, "1080p": 100, "720p": -800, "480p": -1000},
+			Source:       map[string]int{"REMUX": 1200, "BluRay": 400, "WEB-DL": 150, "WEBRip": -300, "HDTV": -500, "CAM": -3000},
+			Codec:        map[string]int{"HEVC": 200, "AV1": 100, "H264": 50},
+			HDRBonus:     300,
+			AtmosBonus:   350,
+			ProperBonus:  100,
+			MinSizeGB:    15,
+			MaxSizeGB:    120,
+			MinEpisodeMB: 2000,
+			MaxEpisodeMB: 25000,
+			MaxPackGB:    250,
 		},
 		{
-			Slug:        "anime-dual-audio",
-			Name:        "Anime Dual-Audio 1080p",
-			Description: "1080p BluRay / WEB-DL prioritizing Dual-Audio and clean HEVC/H.264 encodes.",
-			MinScore:    450,
-			RejectCAM:   true,
-			Resolution:  map[string]int{"1080p": 900, "720p": 350, "2160p": 250, "480p": -400},
-			Source:      map[string]int{"BluRay": 600, "WEB-DL": 500, "WEBRip": 300, "REMUX": 200, "HDTV": 100, "CAM": -2000},
-			Codec:       map[string]int{"HEVC": 260, "AV1": 220, "H264": 150},
-			HDRBonus:    50,
-			AtmosBonus:  40,
-			DualAudio:   450,
-			ProperBonus: 80,
-			MaxSizeGB:   10,
+			Slug:         "anime-dual-audio",
+			Name:         "Anime Dual-Audio 1080p",
+			Description:  "1080p BluRay / WEB-DL prioritizing Dual-Audio and clean HEVC/H.264 encodes.",
+			MinScore:     450,
+			UpgradeUntil: 1950,
+			AutoUpgrade:  true,
+			RejectCAM:    true,
+			Resolution:   map[string]int{"1080p": 900, "720p": 350, "2160p": 250, "480p": -400},
+			Source:       map[string]int{"BluRay": 600, "WEB-DL": 500, "WEBRip": 300, "REMUX": 200, "HDTV": 100, "CAM": -2000},
+			Codec:        map[string]int{"HEVC": 260, "AV1": 220, "H264": 150},
+			HDRBonus:     50,
+			AtmosBonus:   40,
+			DualAudio:    450,
+			ProperBonus:  80,
+			MinSizeGB:    0.5,
+			MaxSizeGB:    12,
+			MinEpisodeMB: 150,
+			MaxEpisodeMB: 3000,
+			MaxPackGB:    45,
 		},
 	}
 }
@@ -196,7 +258,6 @@ func Parse(raw string) ParsedRelease {
 	}
 
 	if matches := reYear.FindAllString(name, -1); len(matches) > 0 {
-		// Pick first plausible release year not at the very start of title unless only token
 		for _, yStr := range matches {
 			y, _ := strconv.Atoi(yStr)
 			if y >= 1920 && y <= 2035 {
@@ -296,7 +357,6 @@ func Parse(raw string) ParsedRelease {
 		p.ReleaseGroup = m[1]
 	}
 
-	// Derive clean human title
 	clean := name
 	if loc := reCleanSplit.FindStringIndex(clean); loc != nil && loc[0] > 1 {
 		clean = clean[:loc[0]]
@@ -313,6 +373,10 @@ func Parse(raw string) ParsedRelease {
 }
 
 func Score(raw string, sizeBytes int64, profile ProfileWeights) ScoreResult {
+	return ScoreWithRules(raw, sizeBytes, -1, profile, ReleaseRules{})
+}
+
+func ScoreWithRules(raw string, sizeBytes int64, seeders int, profile ProfileWeights, rules ReleaseRules) ScoreResult {
 	p := Parse(raw)
 	res := ScoreResult{
 		Parsed:  p,
@@ -352,15 +416,95 @@ func Score(raw string, sizeBytes int64, profile ProfileWeights) ScoreResult {
 	if (p.Proper || p.Repack) && profile.ProperBonus != 0 {
 		add("PROPER/REPACK", profile.ProperBonus)
 	}
-	if sizeBytes > 0 && profile.MaxSizeGB > 0 {
+
+	// File size guardrails (movie GB vs episode MB vs season pack GB)
+	if sizeBytes > 0 {
 		gb := float64(sizeBytes) / (1024 * 1024 * 1024)
-		if gb > profile.MaxSizeGB {
-			res.Rejected = true
-			add(fmt.Sprintf("Size %.1fGB exceeds %.0fGB cap", gb, profile.MaxSizeGB), -1000)
+		mb := float64(sizeBytes) / (1024 * 1024)
+		if p.MediaType == "tv" && p.SeasonPack {
+			if profile.MaxPackGB > 0 && gb > profile.MaxPackGB {
+				res.Rejected = true
+				add(fmt.Sprintf("Pack %.1fGB exceeds %.0fGB cap", gb, profile.MaxPackGB), -1000)
+			}
+		} else if p.MediaType == "tv" {
+			if profile.MaxEpisodeMB > 0 && mb > profile.MaxEpisodeMB {
+				res.Rejected = true
+				add(fmt.Sprintf("Episode %.0fMB exceeds %.0fMB cap", mb, profile.MaxEpisodeMB), -1000)
+			}
+			if profile.MinEpisodeMB > 0 && mb < profile.MinEpisodeMB {
+				res.Rejected = true
+				add(fmt.Sprintf("Episode %.0fMB below %.0fMB min", mb, profile.MinEpisodeMB), -800)
+			}
+		} else {
+			if profile.MaxSizeGB > 0 && gb > profile.MaxSizeGB {
+				res.Rejected = true
+				add(fmt.Sprintf("Size %.1fGB exceeds %.1fGB max", gb, profile.MaxSizeGB), -1000)
+			}
+			if profile.MinSizeGB > 0 && gb < profile.MinSizeGB {
+				res.Rejected = true
+				add(fmt.Sprintf("Size %.2fGB below %.1fGB min", gb, profile.MinSizeGB), -800)
+			}
 		}
 	}
+
+	// Release rules: min seeders, blocked/required keywords, preferred release groups
+	if seeders >= 0 && rules.MinSeeders > 0 && seeders < rules.MinSeeders {
+		res.Rejected = true
+		add(fmt.Sprintf("Seeders %d below min %d", seeders, rules.MinSeeders), -900)
+	}
+	upperRaw := strings.ToUpper(raw)
+	for _, kw := range rules.BlockedKeywords {
+		k := strings.TrimSpace(kw)
+		if k == "" {
+			continue
+		}
+		if hasToken(upperRaw, strings.ToUpper(k)) {
+			res.Rejected = true
+			add("Blocked keyword: "+k, -1500)
+		}
+	}
+	if len(rules.RequiredKeywords) > 0 {
+		matchedAny := false
+		active := 0
+		for _, kw := range rules.RequiredKeywords {
+			k := strings.TrimSpace(kw)
+			if k == "" {
+				continue
+			}
+			active++
+			if hasToken(upperRaw, strings.ToUpper(k)) {
+				matchedAny = true
+				break
+			}
+		}
+		if active > 0 && !matchedAny {
+			res.Rejected = true
+			add("Missing required keyword", -1200)
+		}
+	}
+	if p.ReleaseGroup != "" && len(rules.PreferredGroups) > 0 {
+		bonus := rules.PreferredGroupBonus
+		if bonus == 0 {
+			bonus = 150
+		}
+		for _, g := range rules.PreferredGroups {
+			if strings.EqualFold(strings.TrimSpace(g), p.ReleaseGroup) {
+				add("Preferred group: "+p.ReleaseGroup, bonus)
+				break
+			}
+		}
+	}
+
 	if res.Score < profile.MinScore {
 		res.Rejected = true
 	}
 	return res
+}
+
+func hasToken(upperRaw, upperNeedle string) bool {
+	re, err := regexp.Compile(`(?i)(^|[^A-Z0-9])` + regexp.QuoteMeta(upperNeedle) + `([^A-Z0-9]|$)`)
+	if err != nil {
+		return strings.Contains(upperRaw, upperNeedle)
+	}
+	return re.MatchString(upperRaw)
 }

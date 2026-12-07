@@ -1,22 +1,89 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
-  Activity, Bookmark, Check, Compass, Download, ExternalLink, Film, Folder, HardDrive,
-  Inbox, LayoutDashboard, ListVideo, Moon, Plus, Radio, RefreshCw, Search, Server, Sliders,
-  Sun, Trash2, X, Zap,
+  Activity, Bookmark, Check, Compass, Download, ExternalLink, Film, HardDrive,
+  Inbox, Layers, LayoutDashboard, ListVideo, Moon, Plus, Radio, RefreshCw, Search,
+  Sliders, Sparkles, Sun, Trash2, X, Zap,
 } from 'lucide-react';
 import { apiFetch, fmtBytes, subscribeEvents, timeAgo } from './api.js';
+import SettingsView from './SettingsView.jsx';
 
-const DISCOVER_FEEDS = [
-  { slug: 'trending-movies', label: 'Trending Movies' },
-  { slug: 'trending-tv', label: 'Trending TV' },
-  { slug: 'community-most-watched', label: 'Most Watched' },
-  { slug: 'philippines-movies', label: 'Philippines' },
-  { slug: 'top-rated-movies', label: 'Top Rated' },
-  { slug: 'scifi-mystery-tv', label: 'Sci-Fi TV' },
+const MEDIA_TYPES = [
+  { id: 'all', label: 'All' },
+  { id: 'movie', label: 'Movies' },
+  { id: 'tv', label: 'TV Series' },
+  { id: 'anime', label: 'Anime' },
+  { id: 'documentary', label: 'Documentaries' },
 ];
 
+const COUNTRIES = [
+  { code: '', label: 'All Regions' },
+  { code: 'US', label: 'United States' },
+  { code: 'GB', label: 'United Kingdom' },
+  { code: 'KR', label: 'South Korea' },
+  { code: 'JP', label: 'Japan' },
+  { code: 'IN', label: 'India' },
+  { code: 'FR', label: 'France' },
+  { code: 'DE', label: 'Germany' },
+  { code: 'ES', label: 'Spain' },
+  { code: 'IT', label: 'Italy' },
+  { code: 'HK', label: 'Hong Kong' },
+  { code: 'CN', label: 'China' },
+  { code: 'TH', label: 'Thailand' },
+  { code: 'PH', label: 'Philippines' },
+  { code: 'MX', label: 'Mexico' },
+  { code: 'BR', label: 'Brazil' },
+  { code: 'SE', label: 'Sweden' },
+];
+
+const GENRES = [
+  '', 'Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary',
+  'Drama', 'Family', 'Fantasy', 'History', 'Horror', 'Mystery', 'Romance',
+  'Sci-Fi', 'Thriller', 'War',
+];
+
+const QUICK_LISTS = [
+  { slug: 'trending-movies', label: 'Trending Movies' },
+  { slug: 'trending-tv', label: 'Trending TV' },
+  { slug: 'blockbuster-movies', label: 'Blockbusters' },
+  { slug: 'imdb-top-150-movies', label: 'IMDb Top 150 Movies' },
+  { slug: 'imdb-top-150-tv', label: 'IMDb Top 150 TV' },
+  { slug: 'popular-anime', label: 'Popular Anime' },
+  { slug: 'now-playing-movies', label: 'Now Playing' },
+  { slug: 'upcoming-movies', label: 'Upcoming' },
+];
+
+const VALID_TABS = new Set(['dashboard', 'discover', 'library', 'requests', 'queue', 'lists', 'settings']);
+
+function parseRoute() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const parts = path.split('/').filter(Boolean);
+  const sp = new URLSearchParams(window.location.search);
+  let tab = 'dashboard';
+  let settingsSub = 'profiles';
+  if (parts.length > 0 && VALID_TABS.has(parts[0])) {
+    tab = parts[0];
+    if (tab === 'settings' && parts[1]) settingsSub = parts[1];
+  }
+  return { tab, settingsSub, sp };
+}
+
+function buildURL(tab, settingsSub, params = {}) {
+  let base = tab === 'dashboard' ? '/' : `/${tab}`;
+  if (tab === 'settings' && settingsSub) base = `/settings/${settingsSub}`;
+  const sp = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && String(v).trim() !== '' && v !== 'all') {
+      sp.set(k, String(v));
+    }
+  });
+  const qs = sp.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
 export default function App() {
-  const [tab, setTab] = useState('dashboard');
+  const initial = parseRoute();
+  const [tab, setTabState] = useState(initial.tab);
+  const [settingsSub, setSettingsSubState] = useState(initial.settingsSub);
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
   const [toast, setToast] = useState('');
   const [liveConnected, setLiveConnected] = useState(false);
@@ -24,81 +91,186 @@ export default function App() {
   const [dash, setDash] = useState(null);
   const [library, setLibrary] = useState([]);
   const [profiles, setProfiles] = useState([]);
-  const [selectedProfile, setSelectedProfile] = useState('balanced-1080p');
+  const [shelves, setShelves] = useState([]);
+  const [openLists, setOpenLists] = useState([]);
 
-  const [discoverSlug, setDiscoverSlug] = useState('trending-movies');
-  const [discoverItems, setDiscoverItems] = useState([]);
-  const [discoverQuery, setDiscoverQuery] = useState('');
-  const [discoverLoading, setDiscoverLoading] = useState(false);
+  // Discover state (hydrated from URL query params!)
+  const [discType, setDiscType] = useState(initial.sp.get('type') || 'all');
+  const [discList, setDiscList] = useState(initial.sp.get('list') || (initial.sp.get('type') || initial.sp.get('country') || initial.sp.get('genre') ? '' : 'trending-movies'));
+  const [discCountry, setDiscCountry] = useState(initial.sp.get('country') || '');
+  const [discGenre, setDiscGenre] = useState(initial.sp.get('genre') || '');
+  const [discDecade, setDiscDecade] = useState(initial.sp.get('decade') || '');
+  const [discMinRating, setDiscMinRating] = useState(initial.sp.get('minRating') || '');
+  const [discSort, setDiscSort] = useState(initial.sp.get('sort') || 'popular');
+  const [discQuery, setDiscQuery] = useState(initial.sp.get('q') || '');
+  const [discItems, setDiscItems] = useState([]);
+  const [discIntent, setDiscIntent] = useState(null);
+  const [discLoading, setDiscLoading] = useState(false);
 
-  const [libType, setLibType] = useState('all');
-  const [releaseModal, setReleaseModal] = useState(null);
+  // Library state
+  const [libShelf, setLibShelf] = useState(initial.sp.get('shelf') || 'all');
+  const [libFilter, setLibFilter] = useState('');
 
+  // Settings data
   const [lists, setLists] = useState([]);
   const [requests, setRequests] = useState([]);
   const [indexers, setIndexers] = useState([]);
   const [clients, setClients] = useState([]);
   const [roots, setRoots] = useState([]);
   const [servers, setServers] = useState([]);
-
-  const [parseInput, setParseInput] = useState('Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.Atmos.HEVC-FraMeSToR.mkv');
-  const [parseProfile, setParseProfile] = useState('4k-remux');
-  const [parseResult, setParseResult] = useState(null);
-
-  const [newIdx, setNewIdx] = useState({ name: '', protocol: 'torznab', url: '', apiKey: '' });
-  const [newClient, setNewClient] = useState({ name: '', kind: 'qbittorrent', url: '', username: '', password: '', apiKey: '', category: 'flickarr' });
-  const [newRoot, setNewRoot] = useState({ mediaType: 'all', path: '/media', hardlink: true });
-  const [newServer, setNewServer] = useState({ name: '', kind: 'jellyfin', url: '', apiKey: '' });
   const [newList, setNewList] = useState({ name: '', url: '', qualityProfile: 'balanced-1080p' });
+
+  // Modals: Smart Search (Ctrl+K), Smart Add/Request, Release Search
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
+  const [cmdRes, setCmdRes] = useState(null);
+  const [cmdBusy, setCmdBusy] = useState(false);
+  const cmdInputRef = useRef(null);
+
+  const [addModal, setAddModal] = useState(null); // { mode: 'add'|'request', item, shelfSlug, qualityProfile, maxSizeGb }
+  const [releaseModal, setReleaseModal] = useState(null);
 
   const flash = useCallback((msg) => {
     setToast(msg);
-    setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 2600);
+    setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 2800);
   }, []);
+
+  const navigate = useCallback((nextTab, opts = {}) => {
+    const sub = opts.sub || (nextTab === 'settings' ? settingsSub : '');
+    const url = buildURL(nextTab, sub, opts.params || {});
+    if (window.location.pathname + window.location.search !== url) {
+      window.history.pushState({}, '', url);
+    }
+    setTabState(nextTab);
+    if (nextTab === 'settings' && sub) setSettingsSubState(sub);
+  }, [settingsSub]);
+
+  // Listen to browser Back/Forward
+  useEffect(() => {
+    const onPop = () => {
+      const r = parseRoute();
+      setTabState(r.tab);
+      setSettingsSubState(r.settingsSub);
+      if (r.tab === 'library') setLibShelf(r.sp.get('shelf') || 'all');
+      if (r.tab === 'discover') {
+        setDiscType(r.sp.get('type') || 'all');
+        setDiscList(r.sp.get('list') || '');
+        setDiscCountry(r.sp.get('country') || '');
+        setDiscGenre(r.sp.get('genre') || '');
+        setDiscDecade(r.sp.get('decade') || '');
+        setDiscMinRating(r.sp.get('minRating') || '');
+        setDiscSort(r.sp.get('sort') || 'popular');
+        setDiscQuery(r.sp.get('q') || '');
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Global Ctrl+K / Cmd+K shortcut for Smart Search
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      } else if (e.key === 'Escape') {
+        setCmdOpen(false);
+        setAddModal(null);
+        setReleaseModal(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (cmdOpen) setTimeout(() => cmdInputRef.current?.focus(), 40);
+  }, [cmdOpen]);
 
   const loadCore = useCallback(async () => {
     try {
-      const [d, p, l] = await Promise.all([
+      const [d, p, l, sh] = await Promise.all([
         apiFetch('/api/dashboard'),
         apiFetch('/api/profiles'),
         apiFetch('/api/library'),
+        apiFetch('/api/shelves'),
       ]);
       setDash(d);
       setProfiles(p.profiles || []);
       setLibrary(l.items || []);
       setRequests(d.requests || []);
+      setShelves(sh.shelves || []);
     } catch {}
   }, []);
 
   const loadSettings = useCallback(async () => {
     try {
-      const [ix, cl, rt, sv, ls] = await Promise.all([
+      const [ix, cl, rt, sv, ls, ol] = await Promise.all([
         apiFetch('/api/indexers'),
         apiFetch('/api/clients'),
         apiFetch('/api/roots'),
         apiFetch('/api/servers'),
         apiFetch('/api/lists'),
+        apiFetch('/api/open-lists'),
       ]);
       setIndexers(ix.items || []);
       setClients(cl.items || []);
       setRoots(rt.items || []);
       setServers(sv.items || []);
       setLists(ls.items || []);
+      setOpenLists(ol.lists || []);
     } catch {}
   }, []);
 
-  const loadDiscover = useCallback(async (slug, q = '') => {
-    setDiscoverLoading(true);
+  const reloadAll = useCallback(() => {
+    loadCore();
+    loadSettings();
+  }, [loadCore, loadSettings]);
+
+  const fetchDiscover = useCallback(async (opts = {}) => {
+    const q = (opts.q ?? discQuery).trim();
+    const listSlug = opts.list !== undefined ? opts.list : discList;
+    const type = opts.type !== undefined ? opts.type : discType;
+    const country = opts.country !== undefined ? opts.country : discCountry;
+    const genre = opts.genre !== undefined ? opts.genre : discGenre;
+    const decade = opts.decade !== undefined ? opts.decade : discDecade;
+    const minRating = opts.minRating !== undefined ? opts.minRating : discMinRating;
+    const sort = opts.sort !== undefined ? opts.sort : discSort;
+
+    setDiscLoading(true);
+    setDiscIntent(null);
     try {
-      const d = q.trim()
-        ? await apiFetch(`/api/search?q=${encodeURIComponent(q.trim())}`)
-        : await apiFetch(`/api/discover?list=${encodeURIComponent(slug)}`);
-      setDiscoverItems(d.items || []);
+      if (q) {
+        const d = await apiFetch(`/api/smart-search?q=${encodeURIComponent(q)}`);
+        setDiscItems(d.items || []);
+        setDiscIntent(d.intent || null);
+      } else if (listSlug) {
+        const limit = listSlug.includes('150') ? 60 : 40;
+        const d = await apiFetch(`/api/discover?list=${encodeURIComponent(listSlug)}&limit=${limit}`);
+        setDiscItems(d.items || []);
+      } else {
+        const sp = new URLSearchParams();
+        sp.set('list', 'faceted');
+        if (type && type !== 'all') sp.set('type', type);
+        if (country) sp.set('country', country);
+        if (genre) sp.set('genre', genre);
+        if (minRating) sp.set('minRating', minRating);
+        if (sort) sp.set('sort', sort);
+        if (decade === '2026' || decade === '2025') {
+          sp.set('yearFrom', decade);
+          sp.set('yearTo', decade);
+        } else if (decade) {
+          sp.set('yearFrom', decade);
+          sp.set('yearTo', String(Number(decade) + 9));
+        }
+        const d = await apiFetch(`/api/discover?${sp.toString()}`);
+        setDiscItems(d.items || []);
+      }
     } catch (e) {
       flash(`Discover error: ${e.message}`);
     }
-    setDiscoverLoading(false);
-  }, [flash]);
+    setDiscLoading(false);
+  }, [discQuery, discList, discType, discCountry, discGenre, discDecade, discMinRating, discSort, flash]);
 
   useEffect(() => {
     loadCore();
@@ -110,11 +282,35 @@ export default function App() {
     return unsub;
   }, [loadCore, loadSettings]);
 
+  // Load Discover whenever we enter /discover or facets change
   useEffect(() => {
-    if (tab === 'discover' && discoverItems.length === 0 && !discoverQuery) {
-      loadDiscover(discoverSlug);
+    if (tab === 'discover') {
+      fetchDiscover();
     }
-  }, [tab, discoverSlug, discoverItems.length, discoverQuery, loadDiscover]);
+  }, [tab, discList, discType, discCountry, discGenre, discDecade, discMinRating, discSort]);
+
+  function updateDiscoverFilter(patch) {
+    const next = {
+      q: patch.q !== undefined ? patch.q : discQuery,
+      list: patch.list !== undefined ? patch.list : discList,
+      type: patch.type !== undefined ? patch.type : discType,
+      country: patch.country !== undefined ? patch.country : discCountry,
+      genre: patch.genre !== undefined ? patch.genre : discGenre,
+      decade: patch.decade !== undefined ? patch.decade : discDecade,
+      minRating: patch.minRating !== undefined ? patch.minRating : discMinRating,
+      sort: patch.sort !== undefined ? patch.sort : discSort,
+    };
+    setDiscQuery(next.q);
+    setDiscList(next.list);
+    setDiscType(next.type);
+    setDiscCountry(next.country);
+    setDiscGenre(next.genre);
+    setDiscDecade(next.decade);
+    setDiscMinRating(next.minRating);
+    setDiscSort(next.sort);
+    const url = buildURL('discover', '', next);
+    window.history.replaceState({}, '', url);
+  }
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -123,46 +319,80 @@ export default function App() {
     try { localStorage.theme = next; } catch {}
   }
 
-  async function addToLibrary(item) {
+  async function openSmartAdd(item, mode = 'add') {
+    let matchedShelf = shelves.find((s) => s.slug === (item.mediaType === 'tv' ? 'tv' : 'movies')) || shelves[0];
     try {
-      await apiFetch('/api/library', {
+      const d = await apiFetch('/api/shelves/match', {
         method: 'POST',
         body: JSON.stringify({
-          mediaType: item.mediaType || 'movie',
-          tmdbId: item.tmdbId,
-          imdbId: item.imdbId || '',
-          title: item.title,
-          year: item.year || 0,
-          posterUrl: item.posterUrl || '',
-          overview: item.overview || '',
-          rating: item.rating || 0,
-          releaseDate: item.releaseDate || '',
-          qualityProfile: selectedProfile,
-          monitored: true,
+          mediaType: item.mediaType,
+          originCountries: item.originCountries || [],
+          originalLanguage: item.originalLanguage || '',
+          genres: item.genres || [],
         }),
       });
-      flash(`Added "${item.title}" (${selectedProfile})`);
-      loadCore();
-    } catch (e) { flash(e.message); }
+      if (d.shelf) matchedShelf = d.shelf;
+    } catch {}
+    const profSlug = matchedShelf?.qualityProfile || 'balanced-1080p';
+    const profObj = profiles.find((p) => p.slug === profSlug);
+    setAddModal({
+      mode,
+      item,
+      shelfSlug: matchedShelf?.slug || (item.mediaType === 'tv' ? 'tv' : 'movies'),
+      qualityProfile: profSlug,
+      maxSizeGb: profObj?.maxSizeGb ? String(profObj.maxSizeGb) : '',
+    });
   }
 
-  async function submitRequest(item) {
+  async function confirmSmartAdd(e) {
+    e.preventDefault();
+    if (!addModal) return;
+    const { mode, item, shelfSlug, qualityProfile, maxSizeGb } = addModal;
+    const shelfObj = shelves.find((s) => s.slug === shelfSlug);
     try {
-      await apiFetch('/api/requests', {
-        method: 'POST',
-        body: JSON.stringify({
-          mediaType: item.mediaType || 'movie',
-          tmdbId: item.tmdbId,
-          title: item.title,
-          year: item.year || 0,
-          posterUrl: item.posterUrl || '',
-          requestedBy: 'community',
-          qualityProfile: selectedProfile,
-        }),
-      });
-      flash(`Requested "${item.title}"`);
+      if (mode === 'request') {
+        await apiFetch('/api/requests', {
+          method: 'POST',
+          body: JSON.stringify({
+            mediaType: item.mediaType,
+            tmdbId: item.tmdbId,
+            title: item.title,
+            year: item.year,
+            posterUrl: item.posterUrl,
+            requestedBy: 'community',
+            qualityProfile,
+            shelfSlug,
+          }),
+        });
+        flash(`Requested "${item.title}" → ${shelfObj?.name || shelfSlug}`);
+      } else {
+        await apiFetch('/api/library', {
+          method: 'POST',
+          body: JSON.stringify({
+            mediaType: item.mediaType,
+            tmdbId: item.tmdbId,
+            imdbId: item.imdbId,
+            title: item.title,
+            year: item.year,
+            posterUrl: item.posterUrl,
+            overview: item.overview,
+            rating: item.rating,
+            releaseDate: item.releaseDate,
+            originCountry: (item.originCountries || []).join(','),
+            genres: (item.genres || []).join(', '),
+            qualityProfile,
+            shelfSlug,
+            rootFolder: shelfObj?.rootPath || '',
+            maxSizeGb: parseFloat(maxSizeGb) || 0,
+            status: 'wanted',
+            monitored: true,
+          }),
+        });
+        flash(`Added "${item.title}" to ${shelfObj?.name || shelfSlug} shelf`);
+      }
+      setAddModal(null);
       loadCore();
-    } catch (e) { flash(e.message); }
+    } catch (err) { flash(err.message); }
   }
 
   async function openReleaseSearch(item) {
@@ -176,32 +406,48 @@ export default function App() {
     }
   }
 
-  async function grabRelease(rel) {
+  async function grabRelease(rel, shelfSlug) {
+    const sh = shelves.find((s) => s.slug === shelfSlug);
     try {
       const d = await apiFetch('/api/releases/grab', {
         method: 'POST',
-        body: JSON.stringify({ title: rel.title, downloadUrl: rel.downloadUrl }),
+        body: JSON.stringify({
+          title: rel.title,
+          downloadUrl: rel.downloadUrl,
+          category: sh?.downloadCategory || '',
+        }),
       });
-      flash(`Sent to ${d.client}`);
+      flash(`Sent to ${d.client}${sh?.downloadCategory ? ` (${sh.downloadCategory})` : ''}`);
       setReleaseModal(null);
       loadCore();
     } catch (e) { flash(e.message); }
   }
 
-  async function runParseTest(e) {
+  async function runCmdSearch(e) {
     e?.preventDefault();
+    if (!cmdQuery.trim()) return;
+    setCmdBusy(true);
     try {
-      const d = await apiFetch('/api/parse-test', {
-        method: 'POST',
-        body: JSON.stringify({ release: parseInput, profile: parseProfile }),
-      });
-      setParseResult(d.result);
+      const d = await apiFetch(`/api/smart-search?q=${encodeURIComponent(cmdQuery.trim())}`);
+      setCmdRes(d);
     } catch (err) { flash(err.message); }
+    setCmdBusy(false);
   }
 
   const libMap = new Set(library.map((x) => `${x.mediaType}:${x.tmdbId}`));
   const stats = dash?.stats || {};
-  const filteredLib = library.filter((x) => libType === 'all' || x.mediaType === libType);
+  const filteredLib = library.filter((x) => {
+    const shelfMatch = libShelf === 'all' || x.shelfSlug === libShelf || (libShelf === 'movies' && !x.shelfSlug && x.mediaType === 'movie') || (libShelf === 'tv' && !x.shelfSlug && x.mediaType === 'tv');
+    const textMatch = !libFilter.trim() || x.title.toLowerCase().includes(libFilter.trim().toLowerCase());
+    return shelfMatch && textMatch;
+  });
+
+  // Group dynamic FlickLedger Open Lists by category
+  const listsByCat = openLists.reduce((acc, l) => {
+    const cat = l.category || 'Curated';
+    (acc[cat] = acc[cat] || []).push(l);
+    return acc;
+  }, {});
 
   const navItems = [
     { id: 'dashboard', label: 'Overview', Icon: LayoutDashboard },
@@ -215,26 +461,26 @@ export default function App() {
 
   const metaByTab = {
     dashboard: { kick: '01 / Mission Control', title: 'Overview & System Status' },
-    discover: { kick: '02 / FlickLedger Open Catalog', title: 'Discover Movies & TV' },
-    library: { kick: '03 / Unified Store', title: 'Movies & TV Library' },
+    discover: { kick: '02 / Global Catalog & Smart Discovery', title: 'Discover Movies, TV & Anime' },
+    library: { kick: '03 / Shelf-Routed Store', title: 'Unified Media Library' },
     requests: { kick: '04 / Community Portal', title: 'Media Requests' },
     queue: { kick: '05 / Live Automation', title: 'Download Queue & Event Log' },
-    lists: { kick: '06 / Smart Subscriptions', title: 'FlickLedger & Open Lists' },
-    settings: { kick: '07 / Engine & Integrations', title: 'Settings & Quality Scorer' },
+    lists: { kick: '06 / Global Subscriptions', title: 'FlickLedger & Open Lists' },
+    settings: { kick: '07 / Engine, Rules & Migration', title: 'Settings Console' },
   }[tab];
 
   return (
     <>
       <header className="hdr">
         <div className="w">
-          <button className="logo" type="button" onClick={() => setTab('dashboard')} aria-label="FlickArr overview">
+          <button className="logo" type="button" onClick={() => navigate('dashboard')} aria-label="FlickArr overview">
             <img src="/favicon.svg" alt="" width="30" height="30" className="logo-mark" />
             <span>Flick<b>Arr</b></span>
           </button>
-          <span className="tl">v{dash?.version || '0.1.0'} · unified</span>
+          <span className="tl">v{dash?.version || '0.2.0'} · unified</span>
           <nav className="nav" aria-label="App navigation">
             {navItems.map((n) => (
-              <button key={n.id} type="button" className={`nav-link ${tab === n.id ? 'act' : ''}`} onClick={() => setTab(n.id)}>
+              <button key={n.id} type="button" className={`nav-link ${tab === n.id ? 'act' : ''}`} onClick={() => navigate(n.id)}>
                 <n.Icon size={14} />
                 {n.label}
                 {typeof n.cnt === 'number' && n.cnt > 0 ? <span className="nav-cnt">{n.cnt}</span> : null}
@@ -242,6 +488,9 @@ export default function App() {
             ))}
           </nav>
           <div className="hdr-r">
+            <button className="btn o xs" type="button" onClick={() => setCmdOpen(true)} title="Smart Search (Ctrl+K)">
+              <Search size={13} /> Search <span className="kbd">⌘K</span>
+            </button>
             <button className="btn o xs" type="button" onClick={async () => {
               const d = await apiFetch('/api/scan', { method: 'POST' });
               flash(`Scanned ${d.roots} root(s): ${d.files} file(s), notified ${d.serversNotified} server(s)`);
@@ -258,7 +507,7 @@ export default function App() {
 
       <div className="mob-nav" role="tablist" aria-label="Mobile navigation">
         {navItems.map((n) => (
-          <button key={n.id} type="button" className={`nav-link ${tab === n.id ? 'act' : ''}`} onClick={() => setTab(n.id)}>
+          <button key={n.id} type="button" className={`nav-link ${tab === n.id ? 'act' : ''}`} onClick={() => navigate(n.id)}>
             <n.Icon size={13} />
             {n.label}
             {typeof n.cnt === 'number' && n.cnt > 0 ? <span className="nav-cnt">{n.cnt}</span> : null}
@@ -272,498 +521,717 @@ export default function App() {
             <div>
               <div className="kick">
                 <span>{metaByTab.kick}</span>
-                <span className="live">{liveConnected ? 'LIVE SSE' : 'CONNECTING'}</span>
+                <span className={`live ${liveConnected ? '' : 'off'}`}>{liveConnected ? 'SSE LIVE' : 'CONNECTING'}</span>
               </div>
               <h1>{metaByTab.title}</h1>
             </div>
             <div className="page-actions">
-              <button className="btn o xs" type="button" onClick={() => { loadCore(); loadSettings(); flash('Refreshed'); }}>
-                <RefreshCw size={13} /> Refresh
-              </button>
-              <a className="btn o xs" href={dash?.flickLedgerUrl || 'https://flickledger.com'} target="_blank" rel="noreferrer">
-                FlickLedger <ExternalLink size={12} />
-              </a>
+              {tab !== 'discover' && (
+                <button className="btn xs" type="button" onClick={() => navigate('discover')}><Plus size={13} /> Discover Titles</button>
+              )}
+              {tab !== 'settings' && (
+                <button className="btn o xs" type="button" onClick={() => navigate('settings', { sub: 'migrate' })}>Migrate Radarr/Sonarr</button>
+              )}
+              <a className="btn o xs" href="https://flickarr.com/" target="_blank" rel="noopener">Docs <ExternalLink size={12} /></a>
             </div>
           </div>
 
-          {/* ---- OVERVIEW ---- */}
+          {/* 01 OVERVIEW */}
           {tab === 'dashboard' && (
             <>
               <div className="stat">
-                <div><small>Movies</small><b>{stats.movies || 0}</b><span>Unified store</span></div>
-                <div><small>TV Series</small><b>{stats.tv || 0}</b><span>Monitored</span></div>
-                <div><small>Available</small><b style={{ color: 'var(--ok)' }}>{stats.available || 0}</b><span>On disk</span></div>
-                <div><small>Wanted</small><b style={{ color: 'var(--warn)' }}>{stats.wanted || 0}</b><span>Searching</span></div>
-                <div><small>Requests</small><b>{stats.pendingRequests || 0}</b><span>Pending</span></div>
-                <div><small>Links</small><b>{(stats.indexers || 0) + (stats.clients || 0)}</b><span>{stats.indexers || 0} idx · {stats.clients || 0} cli</span></div>
+                <div><small>Movies</small><b>{stats.movies || 0}</b></div>
+                <div><small>TV &amp; Anime</small><b>{stats.tv || 0}</b></div>
+                <div><small>Available</small><b className="ok">{stats.available || 0}</b></div>
+                <div><small>Wanted</small><b className="acc">{stats.wanted || 0}</b></div>
+                <div><small>Shelves</small><b>{shelves.length}</b></div>
+                <div><small>Pending Requests</small><b className="warn">{stats.pendingRequests || 0}</b></div>
               </div>
 
-              <div className="grid2">
-                <div className="card">
+              <div className="grid-2">
+                <section className="card">
                   <div className="exh-h">
-                    <strong><Zap size={13} /> System Readiness</strong>
-                    <button className="btn xs" type="button" onClick={() => setTab('discover')}>Browse Catalog</button>
+                    <span>RECENT LIBRARY ITEMS</span>
+                    <button className="btn o xs" type="button" onClick={() => navigate('library')}>View All ({library.length})</button>
                   </div>
-                  <table className="tbl">
-                    <tbody>
-                      <tr><td><strong>1. Native FlickLedger Discovery</strong></td><td className="num"><span className="tag ok">READY</span></td></tr>
-                      <tr><td><strong>2. Explainable Quality Profiles</strong></td><td className="num"><span className="tag ok">{profiles.length} PRESETS</span></td></tr>
-                      <tr><td><strong>3. Torznab / Prowlarr Indexers</strong></td><td className="num"><span className={`tag ${(stats.indexers || 0) > 0 ? 'ok' : 'warn'}`}>{stats.indexers || 0} LINKED</span></td></tr>
-                      <tr><td><strong>4. qBittorrent / SABnzbd Client</strong></td><td className="num"><span className={`tag ${(stats.clients || 0) > 0 ? 'ok' : 'warn'}`}>{stats.clients || 0} LINKED</span></td></tr>
-                      <tr><td><strong>5. Root Folders &amp; Media Server</strong></td><td className="num"><span className={`tag ${roots.length > 0 ? 'ok' : 'warn'}`}>{roots.length} ROOTS</span></td></tr>
-                    </tbody>
-                  </table>
-                </div>
+                  {library.length === 0 ? (
+                    <div className="empty">
+                      No monitored titles yet. Browse <button className="btn o xs" type="button" onClick={() => navigate('discover')}>Discover</button>, sync <button className="btn o xs" type="button" onClick={() => navigate('lists')}>Open Lists</button>, or <button className="btn o xs" type="button" onClick={() => navigate('settings', { sub: 'migrate' })}>Migrate from Radarr/Sonarr</button>.
+                    </div>
+                  ) : (
+                    <ul className="list">
+                      {library.slice(0, 7).map((it) => (
+                        <li key={it.id}>
+                          <div className="row-title">
+                            {it.posterUrl && <img className="thumb" src={it.posterUrl} alt="" />}
+                            <div>
+                              <div className="list-title">{it.title}</div>
+                              <div className="list-sub">{it.year || '—'} · {it.shelfSlug || it.mediaType} · {it.qualityProfile}</div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                            <span className={`tag ${it.status === 'available' ? 'ok' : 'acc'}`}>{it.status}</span>
+                            <button className="btn o xs" type="button" onClick={() => openReleaseSearch(it)}><Search size={12} /></button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
 
-                <div className="card">
+                <section className="card">
                   <div className="exh-h">
-                    <strong><Activity size={13} /> Recent Activity</strong>
-                    <span>SSE STREAM</span>
+                    <span>LIVE ACTIVITY &amp; ENGINE SPEC</span>
+                    <span>v{dash?.version || '0.2.0'}</span>
                   </div>
-                  {(dash?.activity || []).length ? (
+                  {(dash?.activity || []).length === 0 ? (
+                    <div className="empty">Events stream live over SSE when titles are added, grabbed, migrated, or scanned.</div>
+                  ) : (
+                    <ul className="list">
+                      {(dash?.activity || []).slice(0, 8).map((a) => (
+                        <li key={a.id}>
+                          <div className="list-main">
+                            <div className="list-title">{a.title}</div>
+                            <div className="list-sub">{a.detail}</div>
+                          </div>
+                          <span className="mmeta">{timeAgo(a.createdAt)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+            </>
+          )}
+
+          {/* 02 GLOBAL DISCOVER */}
+          {tab === 'discover' && (
+            <>
+              {/* Media Type Selector + Smart Search Bar */}
+              <div className="bar">
+                {MEDIA_TYPES.map((mt) => (
+                  <button
+                    key={mt.id}
+                    type="button"
+                    className={`chip ${!discList && discType === mt.id ? 'on' : ''}`}
+                    onClick={() => updateDiscoverFilter({ type: mt.id, list: '', q: '' })}
+                  >
+                    {mt.label}
+                  </button>
+                ))}
+                <form className="bar" style={{ marginBottom: 0, flex: 1, minWidth: 240 }} onSubmit={(e) => { e.preventDefault(); updateDiscoverFilter({ list: '', q: discQuery }); fetchDiscover({ q: discQuery, list: '' }); }}>
+                  <input
+                    className="in grow"
+                    placeholder='Smart search: "korean thriller 2022+ 8.0+", "anime 2024", "tt6751668", or title...'
+                    value={discQuery}
+                    onChange={(e) => setDiscQuery(e.target.value)}
+                  />
+                  <button className="btn" type="submit"><Sparkles size={13} /> Smart Search</button>
+                  {discQuery && (
+                    <button className="btn o" type="button" onClick={() => { updateDiscoverFilter({ q: '', list: 'trending-movies' }); }}><X size={13} /></button>
+                  )}
+                </form>
+              </div>
+
+              {/* Faceted Filter Bar + Global Curated Lists Selector */}
+              <div className="facet-bar">
+                <select
+                  className="sel"
+                  value={discList}
+                  onChange={(e) => updateDiscoverFilter({ list: e.target.value, q: '', type: 'all', country: '', genre: '', decade: '', minRating: '' })}
+                  title="FlickLedger Global Curated Lists"
+                >
+                  <option value="">— Custom Filter Mode —</option>
+                  {Object.keys(listsByCat).length > 0 ? (
+                    Object.entries(listsByCat).map(([cat, items]) => (
+                      <optgroup key={cat} label={cat}>
+                        {items.map((l) => <option key={l.slug} value={l.slug}>{l.title}</option>)}
+                      </optgroup>
+                    ))
+                  ) : (
+                    QUICK_LISTS.map((l) => <option key={l.slug} value={l.slug}>{l.label}</option>)
+                  )}
+                </select>
+
+                <select className="sel" value={discCountry} onChange={(e) => updateDiscoverFilter({ country: e.target.value, list: '', q: '' })} title="Origin Country">
+                  {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                </select>
+
+                <select className="sel" value={discGenre} onChange={(e) => updateDiscoverFilter({ genre: e.target.value, list: '', q: '' })} title="Genre">
+                  {GENRES.map((g) => <option key={g} value={g}>{g || 'All Genres'}</option>)}
+                </select>
+
+                <select className="sel" value={discDecade} onChange={(e) => updateDiscoverFilter({ decade: e.target.value, list: '', q: '' })} title="Year / Decade">
+                  <option value="">Any Year</option>
+                  <option value="2026">2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2020">2020s</option>
+                  <option value="2010">2010s</option>
+                  <option value="2000">2000s</option>
+                  <option value="1990">1990s</option>
+                </select>
+
+                <select className="sel" value={discMinRating} onChange={(e) => updateDiscoverFilter({ minRating: e.target.value, list: '', q: '' })} title="Minimum Rating">
+                  <option value="">Any Rating</option>
+                  <option value="8">8.0+ Only</option>
+                  <option value="7.5">7.5+ Only</option>
+                  <option value="7">7.0+ Only</option>
+                </select>
+
+                <select className="sel" value={discSort} onChange={(e) => updateDiscoverFilter({ sort: e.target.value, list: '', q: '' })} title="Sort Order">
+                  <option value="popular">Sort: Popular</option>
+                  <option value="rating">Sort: Top Rated</option>
+                  <option value="newest">Sort: Newest</option>
+                </select>
+              </div>
+
+              {/* Quick Global List Pills */}
+              <div className="bar">
+                {QUICK_LISTS.map((f) => (
+                  <button
+                    key={f.slug}
+                    type="button"
+                    className={`chip ${discList === f.slug && !discQuery ? 'on' : ''}`}
+                    onClick={() => updateDiscoverFilter({ list: f.slug, q: '', type: 'all', country: '', genre: '', decade: '', minRating: '' })}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {discIntent && discIntent.mode !== 'search' && (
+                <div className="bar">
+                  <span className="tag acc">Smart Mode: {discIntent.mode.toUpperCase()}</span>
+                  {discIntent.imdbId && <span className="tag">IMDb: {discIntent.imdbId}</span>}
+                  {discIntent.filters?.type && discIntent.filters.type !== 'all' && <span className="tag">Type: {discIntent.filters.type}</span>}
+                  {discIntent.filters?.country && <span className="tag">Country: {discIntent.filters.country}</span>}
+                  {discIntent.filters?.genre && <span className="tag">Genre: {discIntent.filters.genre}</span>}
+                  {discIntent.filters?.yearFrom && <span className="tag">Year: {discIntent.filters.yearFrom}+</span>}
+                  {discIntent.filters?.minRating && <span className="tag">Rating: {discIntent.filters.minRating}+</span>}
+                </div>
+              )}
+
+              {discLoading ? (
+                <div className="card"><div className="empty">Loading live catalog from FlickLedger Open API...</div></div>
+              ) : (
+                <div className="mgrid">
+                  {discItems.map((item) => {
+                    const exists = libMap.has(`${item.mediaType}:${item.tmdbId}`);
+                    return (
+                      <article key={`${item.mediaType}-${item.tmdbId}`} className="mcard">
+                        <div className="mposter">
+                          {item.posterUrl ? <img src={item.posterUrl} alt={item.title} loading="lazy" /> : <div className="mposter-empty">{item.title}</div>}
+                          <span className="mbadge-l">{item.mediaType}</span>
+                          {item.rating > 0 && <span className="mbadge-r">★ {Number(item.rating).toFixed(1)}</span>}
+                        </div>
+                        <div className="mbody">
+                          <div className="mtitle">{item.title}</div>
+                          <div className="mmeta">
+                            {item.year || '—'}
+                            {item.originCountries?.[0] ? ` · ${item.originCountries[0]}` : ''}
+                            {item.genres?.[0] ? ` · ${item.genres[0]}` : ''}
+                          </div>
+                          <div className="mact">
+                            {exists ? (
+                              <button className="btn o xs" type="button" disabled><Check size={12} /> In Library</button>
+                            ) : (
+                              <>
+                                <button className="btn xs" type="button" onClick={() => openSmartAdd(item, 'add')}><Plus size={12} /> Add</button>
+                                <button className="btn o xs" type="button" onClick={() => openSmartAdd(item, 'request')} title="Request this title"><Bookmark size={12} /></button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                  {discItems.length === 0 && <div className="card" style={{ gridColumn: '1 / -1' }}><div className="empty">No titles matched your filter. Try broadening the rating or country filter.</div></div>}
+                </div>
+              )}
+            </>
+          )}
+
+          {/* 03 SHELF-ROUTED LIBRARY */}
+          {tab === 'library' && (
+            <>
+              <div className="bar">
+                <button
+                  type="button"
+                  className={`chip ${libShelf === 'all' ? 'on' : ''}`}
+                  onClick={() => { setLibShelf('all'); navigate('library', { params: {} }); }}
+                >
+                  All ({library.length})
+                </button>
+                {shelves.map((sh) => {
+                  const cnt = library.filter((x) => x.shelfSlug === sh.slug || (!x.shelfSlug && sh.slug === (x.mediaType === 'tv' ? 'tv' : 'movies'))).length;
+                  return (
+                    <button
+                      key={sh.slug}
+                      type="button"
+                      className={`chip ${libShelf === sh.slug ? 'on' : ''}`}
+                      onClick={() => { setLibShelf(sh.slug); navigate('library', { params: { shelf: sh.slug } }); }}
+                    >
+                      <Layers size={12} /> {sh.name} ({cnt})
+                    </button>
+                  );
+                })}
+                <button className="btn o xs" type="button" onClick={() => navigate('settings', { sub: 'shelves' })}><Plus size={12} /> New Shelf</button>
+                <input
+                  className="in"
+                  style={{ marginLeft: 'auto', minWidth: 200 }}
+                  placeholder="Filter library titles..."
+                  value={libFilter}
+                  onChange={(e) => setLibFilter(e.target.value)}
+                />
+              </div>
+
+              <div className="card">
+                <div className="exh-h">
+                  <span>MONITORED COLLECTION · {libShelf.toUpperCase()}</span>
+                  <span>{filteredLib.length} TITLES</span>
+                </div>
+                {filteredLib.length === 0 ? (
+                  <div className="empty">No titles in this shelf yet. Add titles from Discover or import your existing Radarr/Sonarr library.</div>
+                ) : (
+                  <div className="table-wrap">
                     <table className="tbl">
+                      <thead>
+                        <tr><th>Title</th><th>Shelf</th><th>Profile &amp; Cap</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr>
+                      </thead>
                       <tbody>
-                        {(dash.activity || []).slice(0, 7).map((a) => (
-                          <tr key={a.id}>
-                            <td style={{ width: '20%' }}><span className="tag acc">{a.kind}</span></td>
-                            <td className="clip"><strong>{a.title}</strong> <span style={{ color: 'var(--mut)' }}>{a.detail}</span></td>
-                            <td className="num" style={{ width: '18%', color: 'var(--mut)' }}>{timeAgo(a.createdAt)}</td>
+                        {filteredLib.map((it) => (
+                          <tr key={it.id}>
+                            <td>
+                              <div className="row-title">
+                                {it.posterUrl && <img className="thumb" src={it.posterUrl} alt="" />}
+                                <div>
+                                  <div className="list-title">{it.title}</div>
+                                  <div className="list-sub">{it.year || '—'} · {it.mediaType.toUpperCase()}{it.rating > 0 ? ` · ★ ${Number(it.rating).toFixed(1)}` : ''}{it.rootFolder ? ` · ${it.rootFolder}` : ''}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td><span className="tag acc">{it.shelfSlug || it.mediaType}</span></td>
+                            <td>
+                              <span className="tag">{it.qualityProfile}</span>
+                              {it.maxSizeGb > 0 && <span className="tag warn" style={{ marginLeft: 4 }}>≤{it.maxSizeGb}GB</span>}
+                            </td>
+                            <td><span className={`tag ${it.status === 'available' ? 'ok' : 'warn'}`}>{it.status}</span></td>
+                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <button className="btn o xs" type="button" onClick={() => openReleaseSearch(it)}><Search size={12} /> Releases</button>{' '}
+                              <button className="btn bad xs" type="button" onClick={async () => {
+                                await apiFetch(`/api/library/${it.id}`, { method: 'DELETE' });
+                                flash(`Removed "${it.title}"`);
+                                loadCore();
+                              }}><Trash2 size={12} /></button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                  ) : (
-                    <div className="card-b" style={{ color: 'var(--mut)' }}>
-                      No activity yet — open <strong>Discover</strong> to monitor your first movie or sync a FlickLedger list.
-                    </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </>
           )}
 
-          {/* ---- DISCOVER ---- */}
-          {tab === 'discover' && (
-            <>
-              <div className="card" style={{ marginBottom: 16 }}>
-                <div className="card-b">
-                  <div className="frow" style={{ marginBottom: 10 }}>
-                    <form style={{ display: 'flex', gap: 8, flex: 1, minWidth: 220 }} onSubmit={(e) => { e.preventDefault(); loadDiscover(discoverSlug, discoverQuery); }}>
-                      <input className="in" style={{ flex: 1 }} placeholder="Search any movie or TV show via FlickLedger..." value={discoverQuery} onChange={(e) => setDiscoverQuery(e.target.value)} />
-                      <button className="btn" type="submit"><Search size={14} /> Search</button>
-                      {discoverQuery && <button className="btn o" type="button" onClick={() => { setDiscoverQuery(''); loadDiscover(discoverSlug, ''); }}>Clear</button>}
-                    </form>
-                    <select className="sel" value={selectedProfile} onChange={(e) => setSelectedProfile(e.target.value)} title="Default Quality Profile">
-                      {profiles.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-                    </select>
-                  </div>
-                  <div className="seg">
-                    {DISCOVER_FEEDS.map((f) => (
-                      <button key={f.slug} type="button" className={!discoverQuery && discoverSlug === f.slug ? 'act' : ''} onClick={() => { setDiscoverQuery(''); setDiscoverSlug(f.slug); loadDiscover(f.slug, ''); }}>
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {discoverLoading ? (
-                <div className="card"><div className="card-b" style={{ textAlign: 'center', color: 'var(--mut)', padding: 32 }}>Loading live catalog from FlickLedger...</div></div>
-              ) : (
-                <div className="pgrid">
-                  {discoverItems.map((it) => {
-                    const inLib = libMap.has(`${it.mediaType}:${it.tmdbId}`);
-                    return (
-                      <div className="pcard" key={`${it.mediaType}-${it.tmdbId}`}>
-                        <div className="pimg">
-                          {it.posterUrl ? <img src={it.posterUrl} alt={it.title} loading="lazy" /> : null}
-                          <span className="ppill">{it.mediaType === 'tv' ? 'TV' : 'FILM'}</span>
-                          {it.rating > 0 && <span className="pscore">★ {Number(it.rating).toFixed(1)}</span>}
-                        </div>
-                        <div className="pbody">
-                          <div className="ptitle" title={it.title}>{it.title}</div>
-                          <div className="pmeta">{it.year || '—'} · TMDB #{it.tmdbId}</div>
-                          <div className="pacts">
-                            <button className={`btn xs ${inLib ? 'o' : ''}`} disabled={inLib} onClick={() => addToLibrary(it)}>
-                              {inLib ? <><Check size={12} /> Added</> : <><Plus size={12} /> Monitor</>}
-                            </button>
-                            <button className="btn o xs" style={{ flex: 'none', padding: '0 8px' }} title="Create Request" onClick={() => submitRequest(it)}>
-                              <Bookmark size={12} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </>
-          )}
-
-          {/* ---- LIBRARY ---- */}
-          {tab === 'library' && (
-            <div className="card">
-              <div className="exh-h">
-                <strong>Unified Library ({filteredLib.length})</strong>
-                <div className="seg">
-                  <button type="button" className={libType === 'all' ? 'act' : ''} onClick={() => setLibType('all')}>All</button>
-                  <button type="button" className={libType === 'movie' ? 'act' : ''} onClick={() => setLibType('movie')}>Movies</button>
-                  <button type="button" className={libType === 'tv' ? 'act' : ''} onClick={() => setLibType('tv')}>TV</button>
-                </div>
-              </div>
-              {filteredLib.length === 0 ? (
-                <div className="card-b" style={{ color: 'var(--mut)' }}>Your library is empty. Add titles from <strong>Discover</strong> or sync a list in <strong>Lists</strong>.</div>
-              ) : (
-                <table className="tbl">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '36%' }}>Title</th>
-                      <th style={{ width: '10%' }}>Type</th>
-                      <th style={{ width: '16%' }}>Profile</th>
-                      <th style={{ width: '12%' }}>Status</th>
-                      <th className="num" style={{ width: '26%' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredLib.map((it) => (
-                      <tr key={it.id}>
-                        <td className="clip"><strong>{it.title}</strong> {it.year ? <span style={{ color: 'var(--mut)' }}>({it.year})</span> : ''}</td>
-                        <td><span className="tag">{it.mediaType === 'tv' ? 'TV' : 'FILM'}</span></td>
-                        <td><span className="tag acc">{it.qualityProfile}</span></td>
-                        <td><span className={`tag ${it.status === 'available' ? 'ok' : 'warn'}`}>{it.status}</span></td>
-                        <td className="num">
-                          <div style={{ display: 'inline-flex', gap: 5 }}>
-                            <button className="btn xs" onClick={() => openReleaseSearch(it)}><Search size={12} /> Releases</button>
-                            <button className="btn o xs" onClick={async () => {
-                              await apiFetch(`/api/library/${it.id}`, { method: 'PATCH', body: JSON.stringify({ monitored: !it.monitored }) });
-                              loadCore();
-                            }}>{it.monitored ? 'Monitored' : 'Paused'}</button>
-                            <button className="btn o xs bad" onClick={async () => {
-                              await apiFetch(`/api/library/${it.id}`, { method: 'DELETE' });
-                              loadCore();
-                            }}><Trash2 size={12} /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-
-          {/* ---- REQUESTS ---- */}
+          {/* 04 REQUESTS */}
           {tab === 'requests' && (
             <div className="card">
               <div className="exh-h">
-                <strong><Inbox size={13} /> Community Requests ({requests.length})</strong>
-                <span>BUILT-IN PORTAL</span>
+                <span>BUILT-IN COMMUNITY REQUEST PORTAL</span>
+                <span>{requests.length} TOTAL</span>
               </div>
               {requests.length === 0 ? (
-                <div className="card-b" style={{ color: 'var(--mut)' }}>No requests yet. Click the bookmark button on any title in <strong>Discover</strong> to submit one.</div>
+                <div className="empty">No requests yet. Click the bookmark icon on any Discover card to submit a request.</div>
               ) : (
-                <table className="tbl">
-                  <thead>
-                    <tr><th style={{ width: '36%' }}>Title</th><th>By</th><th>Profile</th><th>Status</th><th className="num">Action</th></tr>
-                  </thead>
-                  <tbody>
-                    {requests.map((r) => (
-                      <tr key={r.id}>
-                        <td className="clip"><strong>{r.title}</strong> {r.year ? `(${r.year})` : ''}</td>
-                        <td>{r.requestedBy}</td>
-                        <td><span className="tag">{r.qualityProfile}</span></td>
-                        <td><span className={`tag ${r.status === 'approved' ? 'ok' : r.status === 'declined' ? 'bad' : 'warn'}`}>{r.status}</span></td>
-                        <td className="num">
-                          {r.status === 'pending' && (
-                            <div style={{ display: 'inline-flex', gap: 5 }}>
-                              <button className="btn xs" onClick={async () => { await apiFetch(`/api/requests/${r.id}`, { method: 'POST', body: JSON.stringify({ action: 'approve' }) }); flash(`Approved ${r.title}`); loadCore(); }}>Approve</button>
-                              <button className="btn o xs bad" onClick={async () => { await apiFetch(`/api/requests/${r.id}`, { method: 'POST', body: JSON.stringify({ action: 'decline' }) }); loadCore(); }}>Decline</button>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ul className="list">
+                  {requests.map((r) => (
+                    <li key={r.id}>
+                      <div className="row-title">
+                        {r.posterUrl && <img className="thumb" src={r.posterUrl} alt="" />}
+                        <div>
+                          <div className="list-title">{r.title} {r.year ? `(${r.year})` : ''}</div>
+                          <div className="list-sub">By {r.requestedBy} · {r.shelfSlug || r.mediaType} · {r.qualityProfile} · {timeAgo(r.createdAt)}</div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <span className={`tag ${r.status === 'approved' ? 'ok' : r.status === 'declined' ? 'bad' : 'warn'}`}>{r.status}</span>
+                        {r.status === 'pending' && (
+                          <>
+                            <button className="btn acc xs" type="button" onClick={async () => {
+                              await apiFetch(`/api/requests/${r.id}`, { method: 'POST', body: JSON.stringify({ action: 'approve' }) });
+                              flash(`Approved "${r.title}"`);
+                              loadCore();
+                            }}><Check size={12} /> Approve</button>
+                            <button className="btn bad xs" type="button" onClick={async () => {
+                              await apiFetch(`/api/requests/${r.id}`, { method: 'POST', body: JSON.stringify({ action: 'decline' }) });
+                              loadCore();
+                            }}><X size={12} /></button>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           )}
 
-          {/* ---- QUEUE ---- */}
+          {/* 05 QUEUE & ACTIVITY */}
           {tab === 'queue' && (
-            <div className="grid2">
+            <div className="grid-2">
               <div className="card">
-                <div className="exh-h"><strong><Download size={13} /> Active Download Queue</strong><span>{(dash?.queue || []).length} ACTIVE</span></div>
+                <div className="exh-h">
+                  <span>LIVE DOWNLOAD QUEUE</span>
+                  <span>{(dash?.queue || []).length} ACTIVE</span>
+                </div>
                 {(dash?.queue || []).length === 0 ? (
-                  <div className="card-b" style={{ color: 'var(--mut)' }}>Queue is empty. Connect qBittorrent or SABnzbd in <strong>Settings</strong>.</div>
+                  <div className="empty">Queue idle. Connect qBittorrent or SABnzbd in Settings → Integrations.</div>
                 ) : (
-                  <table className="tbl">
-                    <thead><tr><th>Release</th><th className="num">Progress</th><th className="num">Speed</th></tr></thead>
-                    <tbody>
-                      {(dash.queue || []).map((q) => (
-                        <tr key={q.id}>
-                          <td className="clip"><strong>{q.name}</strong><div style={{ fontSize: '11.5px', color: 'var(--mut)' }}>{q.clientName} · {q.state}</div></td>
-                          <td className="num">{q.progress.toFixed(1)}%</td>
-                          <td className="num">{fmtBytes(q.speedBps)}/s</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <ul className="list">
+                    {(dash?.queue || []).map((q) => (
+                      <li key={q.id} style={{ display: 'block' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                          <strong style={{ fontSize: 13.5 }}>{q.name}</strong>
+                          <span className="tag acc">{q.progress.toFixed(1)}%</span>
+                        </div>
+                        <div className="list-sub">{q.clientName} · {q.state} · {fmtBytes(q.sizeBytes)} · {fmtBytes(q.speedBps)}/s</div>
+                        <div className="prog"><i style={{ width: `${Math.min(100, q.progress)}%` }} /></div>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
+
               <div className="card">
-                <div className="exh-h"><strong><Activity size={13} /> Event Timeline</strong><span>LIVE</span></div>
-                <table className="tbl">
-                  <tbody>
-                    {(dash?.activity || []).map((a) => (
-                      <tr key={a.id}>
-                        <td style={{ width: '20%' }}><span className="tag acc">{a.kind}</span></td>
-                        <td className="clip"><strong>{a.title}</strong> <span style={{ color: 'var(--mut)' }}>{a.detail}</span></td>
-                        <td className="num" style={{ width: '18%', color: 'var(--mut)' }}>{timeAgo(a.createdAt)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* ---- LISTS ---- */}
-          {tab === 'lists' && (
-            <div className="card">
-              <div className="exh-h"><strong><ListVideo size={13} /> FlickLedger &amp; Open JSON Lists</strong><span>1-CLICK SYNC</span></div>
-              <div className="card-b" style={{ paddingBottom: 4 }}>
-                <form className="frow" onSubmit={async (e) => {
-                  e.preventDefault();
-                  try {
-                    await apiFetch('/api/lists', { method: 'POST', body: JSON.stringify(newList) });
-                    setNewList({ name: '', url: '', qualityProfile: 'balanced-1080p' });
-                    loadSettings();
-                    flash('List subscription added');
-                  } catch (err) { flash(err.message); }
-                }}>
-                  <input className="in" placeholder="List name (e.g. My Watchlist)" value={newList.name} onChange={(e) => setNewList({ ...newList, name: e.target.value })} required />
-                  <input className="in" style={{ flex: 1, minWidth: 260 }} placeholder="https://flickledger.com/api/lists/u/akeness/watchlist.json" value={newList.url} onChange={(e) => setNewList({ ...newList, url: e.target.value })} required />
-                  <select className="sel" value={newList.qualityProfile} onChange={(e) => setNewList({ ...newList, qualityProfile: e.target.value })}>
-                    {profiles.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-                  </select>
-                  <button className="btn" type="submit"><Plus size={14} /> Subscribe</button>
-                </form>
-              </div>
-              <table className="tbl">
-                <thead><tr><th style={{ width: '30%' }}>List</th><th style={{ width: '36%' }}>Feed URL</th><th>Last Sync</th><th className="num">Action</th></tr></thead>
-                <tbody>
-                  {lists.map((l) => (
-                    <tr key={l.id}>
-                      <td className="clip"><strong>{l.name}</strong></td>
-                      <td className="clip" style={{ color: 'var(--mut)', fontFamily: 'var(--mono)', fontSize: '12px' }}>{l.url}</td>
-                      <td style={{ color: 'var(--mut)' }}>{l.lastSyncedAt ? `${timeAgo(l.lastSyncedAt)} (${l.itemCount})` : 'not synced'}</td>
-                      <td className="num">
-                        <div style={{ display: 'inline-flex', gap: 5 }}>
-                          <button className="btn xs" onClick={async () => {
-                            flash(`Syncing ${l.name}...`);
-                            try {
-                              const d = await apiFetch(`/api/lists/${l.id}/sync`, { method: 'POST' });
-                              flash(`Synced ${d.added} titles from ${l.name}`);
-                              loadCore(); loadSettings();
-                            } catch (err) { flash(err.message); }
-                          }}><RefreshCw size={12} /> Sync Now</button>
-                          <button className="btn o xs bad" onClick={async () => { await apiFetch(`/api/lists/${l.id}`, { method: 'DELETE' }); loadSettings(); }}><Trash2 size={12} /></button>
-                        </div>
-                      </td>
-                    </tr>
+                <div className="exh-h"><span>REAL-TIME EVENT LOG</span><span>SSE STREAM</span></div>
+                <ul className="list">
+                  {(dash?.activity || []).map((a) => (
+                    <li key={a.id}>
+                      <div className="list-main">
+                        <div className="list-title">{a.title}</div>
+                        <div className="list-sub">{a.detail}</div>
+                      </div>
+                      <span className="mmeta">{timeAgo(a.createdAt)}</span>
+                    </li>
                   ))}
-                </tbody>
-              </table>
+                  {(dash?.activity || []).length === 0 && <div className="empty">No events recorded yet.</div>}
+                </ul>
+              </div>
             </div>
           )}
 
-          {/* ---- SETTINGS ---- */}
-          {tab === 'settings' && (
-            <div className="grid2">
-              <div className="card" style={{ gridColumn: '1 / -1' }}>
-                <div className="exh-h"><strong><Sliders size={13} /> Explainable Release Parser &amp; Quality Scorer Lab</strong><span>TRASH-STYLE ENGINE</span></div>
-                <div className="card-b">
-                  <form className="frow" onSubmit={runParseTest}>
-                    <input className="in" style={{ flex: 1, minWidth: 280, fontFamily: 'var(--mono)', fontSize: '12.5px' }} value={parseInput} onChange={(e) => setParseInput(e.target.value)} />
-                    <select className="sel" value={parseProfile} onChange={(e) => setParseProfile(e.target.value)}>
+          {/* 06 GLOBAL OPEN LISTS */}
+          {tab === 'lists' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="card">
+                <div className="exh-h">
+                  <span>SUBSCRIBED LISTS (AUTO-MONITORING)</span>
+                  <span>{lists.length} CONFIGURED</span>
+                </div>
+                <form className="form-stack" onSubmit={async (e) => {
+                  e.preventDefault();
+                  await apiFetch('/api/lists', { method: 'POST', body: JSON.stringify(newList) });
+                  setNewList({ name: '', url: '', qualityProfile: 'balanced-1080p' });
+                  flash('List subscription added');
+                  loadSettings();
+                }}>
+                  <div className="form-row">
+                    <input className="in" placeholder="List Name (e.g. IMDb Top 150 Movies)" value={newList.name} onChange={(e) => setNewList({ ...newList, name: e.target.value })} required />
+                    <input className="in mono" placeholder="https://flickledger.com/api/lists/imdb-top-150-movies.json?format=full" value={newList.url} onChange={(e) => setNewList({ ...newList, url: e.target.value })} required />
+                    <select className="sel" value={newList.qualityProfile} onChange={(e) => setNewList({ ...newList, qualityProfile: e.target.value })}>
                       {profiles.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
                     </select>
-                    <button className="btn" type="submit"><Zap size={14} /> Score Release</button>
-                  </form>
-                  {parseResult && (
-                    <div style={{ padding: 12, borderRadius: 4, background: 'var(--bg)', border: '1px solid var(--line)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                        <strong>{parseResult.parsed.title}</strong>
-                        {parseResult.parsed.year > 0 && <span className="tag">{parseResult.parsed.year}</span>}
-                        <span className="tag acc">{parseResult.parsed.mediaType.toUpperCase()}</span>
-                        {parseResult.parsed.tags.map((t) => <span className="tag" key={t}>{t}</span>)}
-                        <span className={`tag ${parseResult.rejected ? 'bad' : 'ok'}`} style={{ marginLeft: 'auto' }}>
-                          {parseResult.rejected ? 'REJECTED' : 'ACCEPTED'} · {parseResult.score} pts
-                        </span>
+                    <button className="btn" type="submit"><Plus size={13} /> Add List</button>
+                  </div>
+                </form>
+                <ul className="list">
+                  {lists.map((l) => (
+                    <li key={l.id}>
+                      <div className="list-main">
+                        <div className="list-title">{l.name} <span className="tag" style={{ marginLeft: 6 }}>{l.qualityProfile}</span></div>
+                        <div className="list-sub">{l.url} {l.lastSyncedAt ? `· Synced ${timeAgo(l.lastSyncedAt)} (${l.itemCount} items)` : '· Not synced yet'}</div>
                       </div>
-                      <div className="reasons">
-                        {parseResult.reasons.map((r, i) => (
-                          <span key={i} className={`tag ${r.points >= 0 ? 'ok' : 'bad'}`}>
-                            {r.points >= 0 ? `+${r.points}` : r.points} {r.rule}
-                          </span>
-                        ))}
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button className="btn o xs" type="button" onClick={async () => {
+                          const d = await apiFetch(`/api/lists/${l.id}/sync`, { method: 'POST' });
+                          flash(`Synced ${d.added} titles from "${l.name}"`);
+                          reloadAll();
+                        }}><RefreshCw size={12} /> Sync Now</button>
+                        <button className="btn bad xs" type="button" onClick={async () => {
+                          await apiFetch(`/api/lists/${l.id}`, { method: 'DELETE' });
+                          loadSettings();
+                        }}><Trash2 size={12} /></button>
                       </div>
-                    </div>
-                  )}
-                </div>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              <div className="card">
-                <div className="exh-h"><strong><Radio size={13} /> Torznab / Prowlarr Indexers</strong><span>{indexers.length}</span></div>
-                <div className="card-b">
-                  <form className="frow" onSubmit={async (e) => { e.preventDefault(); await apiFetch('/api/indexers', { method: 'POST', body: JSON.stringify(newIdx) }); setNewIdx({ name: '', protocol: 'torznab', url: '', apiKey: '' }); loadSettings(); loadCore(); flash('Indexer added'); }}>
-                    <input className="in" placeholder="Name" value={newIdx.name} onChange={(e) => setNewIdx({ ...newIdx, name: e.target.value })} required />
-                    <input className="in" style={{ flex: 1 }} placeholder="Torznab URL" value={newIdx.url} onChange={(e) => setNewIdx({ ...newIdx, url: e.target.value })} required />
-                    <input className="in" placeholder="API Key" value={newIdx.apiKey} onChange={(e) => setNewIdx({ ...newIdx, apiKey: e.target.value })} />
-                    <button className="btn" type="submit">Add</button>
-                  </form>
-                  {indexers.map((x) => (
-                    <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderTop: '1px solid var(--line)' }}>
-                      <strong style={{ flex: 1 }}>{x.name}</strong>
-                      <span className="tag">{x.protocol}</span>
-                      <button className="btn o xs" onClick={async () => { const d = await apiFetch(`/api/indexers/${x.id}/test`, { method: 'POST' }); flash(d.ok ? 'Indexer OK' : d.error); }}>Test</button>
-                      <button className="btn o xs bad" onClick={async () => { await apiFetch(`/api/indexers/${x.id}`, { method: 'DELETE' }); loadSettings(); loadCore(); }}><Trash2 size={12} /></button>
-                    </div>
-                  ))}
+              {openLists.length > 0 && (
+                <div className="card">
+                  <div className="exh-h">
+                    <span>FLICKLEDGER GLOBAL OPEN LIST CATALOG ({openLists.length} LIVE LISTS)</span>
+                    <span>1-CLICK SUBSCRIBE</span>
+                  </div>
+                  <div className="card-body">
+                    {Object.entries(listsByCat).map(([cat, items]) => (
+                      <div key={cat} style={{ marginBottom: 14 }}>
+                        <div className="kick" style={{ marginBottom: 8 }}>{cat}</div>
+                        <div className="bar" style={{ marginBottom: 0 }}>
+                          {items.map((ol) => {
+                            const subbed = lists.some((s) => s.url.includes(`/api/lists/${ol.slug}.json`));
+                            return (
+                              <button
+                                key={ol.slug}
+                                type="button"
+                                className="btn o xs"
+                                disabled={subbed}
+                                title={ol.description}
+                                onClick={async () => {
+                                  await apiFetch('/api/lists', {
+                                    method: 'POST',
+                                    body: JSON.stringify({
+                                      name: `FlickLedger · ${ol.title}`,
+                                      provider: 'flickledger',
+                                      url: ol.jsonUrl,
+                                      mediaType: ol.mediaType,
+                                      qualityProfile: ol.slug.includes('anime') ? 'anime-dual-audio' : 'balanced-1080p',
+                                    }),
+                                  });
+                                  flash(`Subscribed to "${ol.title}"`);
+                                  loadSettings();
+                                }}
+                              >
+                                {subbed ? <Check size={12} /> : <Plus size={12} />} {ol.title}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-
-              <div className="card">
-                <div className="exh-h"><strong><Download size={13} /> Download Clients</strong><span>{clients.length}</span></div>
-                <div className="card-b">
-                  <form className="frow" onSubmit={async (e) => { e.preventDefault(); await apiFetch('/api/clients', { method: 'POST', body: JSON.stringify(newClient) }); setNewClient({ name: '', kind: 'qbittorrent', url: '', username: '', password: '', apiKey: '', category: 'flickarr' }); loadSettings(); loadCore(); flash('Client added'); }}>
-                    <input className="in" placeholder="Name" value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} required />
-                    <select className="sel" value={newClient.kind} onChange={(e) => setNewClient({ ...newClient, kind: e.target.value })}>
-                      <option value="qbittorrent">qBittorrent</option>
-                      <option value="sabnzbd">SABnzbd</option>
-                    </select>
-                    <input className="in" style={{ flex: 1 }} placeholder="http://qbittorrent:8080" value={newClient.url} onChange={(e) => setNewClient({ ...newClient, url: e.target.value })} required />
-                    <input className="in" placeholder={newClient.kind === 'sabnzbd' ? 'API Key' : 'Username'} value={newClient.kind === 'sabnzbd' ? newClient.apiKey : newClient.username} onChange={(e) => setNewClient(newClient.kind === 'sabnzbd' ? { ...newClient, apiKey: e.target.value } : { ...newClient, username: e.target.value })} />
-                    {newClient.kind === 'qbittorrent' && <input className="in" type="password" placeholder="Password" value={newClient.password} onChange={(e) => setNewClient({ ...newClient, password: e.target.value })} />}
-                    <button className="btn" type="submit">Add</button>
-                  </form>
-                  {clients.map((c) => (
-                    <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderTop: '1px solid var(--line)' }}>
-                      <strong style={{ flex: 1 }}>{c.name}</strong>
-                      <span className="tag">{c.kind}</span>
-                      <button className="btn o xs" onClick={async () => { const d = await apiFetch(`/api/clients/${c.id}/test`, { method: 'POST' }); flash(d.ok ? 'Client OK' : d.error); }}>Test</button>
-                      <button className="btn o xs bad" onClick={async () => { await apiFetch(`/api/clients/${c.id}`, { method: 'DELETE' }); loadSettings(); loadCore(); }}><Trash2 size={12} /></button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="card">
-                <div className="exh-h"><strong><Folder size={13} /> Root Folders (Atomic Hardlinks)</strong><span>{roots.length}</span></div>
-                <div className="card-b">
-                  <form className="frow" onSubmit={async (e) => { e.preventDefault(); await apiFetch('/api/roots', { method: 'POST', body: JSON.stringify(newRoot) }); setNewRoot({ mediaType: 'all', path: '', hardlink: true }); loadSettings(); flash('Root folder saved'); }}>
-                    <select className="sel" value={newRoot.mediaType} onChange={(e) => setNewRoot({ ...newRoot, mediaType: e.target.value })}>
-                      <option value="all">Unified (Movies + TV)</option>
-                      <option value="movie">Movies</option>
-                      <option value="tv">TV Shows</option>
-                    </select>
-                    <input className="in" style={{ flex: 1 }} placeholder="/media/library" value={newRoot.path} onChange={(e) => setNewRoot({ ...newRoot, path: e.target.value })} required />
-                    <button className="btn" type="submit">Add</button>
-                  </form>
-                  {roots.map((r) => (
-                    <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderTop: '1px solid var(--line)' }}>
-                      <code style={{ flex: 1 }}>{r.path}</code>
-                      <span className="tag ok">{r.hardlink ? 'hardlink' : 'copy'}</span>
-                      <button className="btn o xs bad" onClick={async () => { await apiFetch(`/api/roots/${r.id}`, { method: 'DELETE' }); loadSettings(); }}><Trash2 size={12} /></button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="card">
-                <div className="exh-h"><strong><Server size={13} /> Media Servers (Jellyfin / Plex / Emby)</strong><span>{servers.length}</span></div>
-                <div className="card-b">
-                  <form className="frow" onSubmit={async (e) => { e.preventDefault(); await apiFetch('/api/servers', { method: 'POST', body: JSON.stringify(newServer) }); setNewServer({ name: '', kind: 'jellyfin', url: '', apiKey: '' }); loadSettings(); flash('Media server saved'); }}>
-                    <input className="in" placeholder="Name" value={newServer.name} onChange={(e) => setNewServer({ ...newServer, name: e.target.value })} required />
-                    <select className="sel" value={newServer.kind} onChange={(e) => setNewServer({ ...newServer, kind: e.target.value })}>
-                      <option value="jellyfin">Jellyfin</option>
-                      <option value="plex">Plex</option>
-                      <option value="emby">Emby</option>
-                    </select>
-                    <input className="in" style={{ flex: 1 }} placeholder="http://jellyfin:8096" value={newServer.url} onChange={(e) => setNewServer({ ...newServer, url: e.target.value })} required />
-                    <input className="in" placeholder="API Key / Token" value={newServer.apiKey} onChange={(e) => setNewServer({ ...newServer, apiKey: e.target.value })} />
-                    <button className="btn" type="submit">Add</button>
-                  </form>
-                  {servers.map((s) => (
-                    <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderTop: '1px solid var(--line)' }}>
-                      <strong style={{ flex: 1 }}>{s.name}</strong>
-                      <span className="tag">{s.kind}</span>
-                      <button className="btn o xs bad" onClick={async () => { await apiFetch(`/api/servers/${s.id}`, { method: 'DELETE' }); loadSettings(); }}><Trash2 size={12} /></button>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              )}
             </div>
+          )}
+
+          {/* 07 SETTINGS CONSOLE */}
+          {tab === 'settings' && (
+            <SettingsView
+              subtab={settingsSub}
+              setSubtab={(sub) => navigate('settings', { sub })}
+              dash={dash}
+              profiles={profiles}
+              shelves={shelves}
+              indexers={indexers}
+              clients={clients}
+              roots={roots}
+              servers={servers}
+              reloadAll={reloadAll}
+              flash={flash}
+            />
           )}
         </div>
       </main>
 
-      <footer className="ftr">
+      <footer className="app-ftr">
         <div className="w">
-          <span><b>FlickArr</b> v{dash?.version || '0.1.0'} · MIT · Go 1.24 · SQLite WAL</span>
-          <span>
-            <a href="https://flickarr.com" target="_blank" rel="noreferrer">flickarr.com</a> ·{' '}
-            <a href="https://flickledger.com" target="_blank" rel="noreferrer">FlickLedger</a> ·{' '}
-            <a href="https://github.com/akeness/flickarr" target="_blank" rel="noreferrer">GitHub</a> ·{' '}
-            <a href="https://markgagalac.com" target="_blank" rel="noreferrer">Mark Gagalac</a>
-          </span>
+          <span>FlickArr v{dash?.version || '0.2.0'} · MIT Open Source · Go 1.24 + SQLite WAL</span>
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+            <a href="https://flickarr.com/" target="_blank" rel="noopener">flickarr.com</a>
+            <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger</a>
+            <a href="https://markgagalac.com/" target="_blank" rel="noopener">Mark Gagalac</a>
+          </div>
         </div>
       </footer>
 
-      {releaseModal && (
-        <div className="modal-bg" onClick={() => setReleaseModal(null)}>
+      {/* GLOBAL SMART SEARCH MODAL (Ctrl+K) */}
+      {cmdOpen && (
+        <div className="modal-bg" onClick={() => setCmdOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="exh-h">
-              <strong>Interactive Release Search — {releaseModal.item.title}</strong>
-              <button className="btn o xs" type="button" onClick={() => setReleaseModal(null)}><X size={13} /></button>
+              <span>SMART SEARCH · LIBRARY + FLICKLEDGER + IMDB / TMDB + FILTERS</span>
+              <button className="btn o xs" type="button" onClick={() => setCmdOpen(false)}><X size={13} /></button>
             </div>
-            <div className="card-b">
-              {releaseModal.loading ? (
-                <p style={{ color: 'var(--mut)', margin: 0 }}>Querying Torznab indexers and scoring releases...</p>
-              ) : releaseModal.indexerCount === 0 ? (
-                <p style={{ color: 'var(--mut)', margin: 0 }}>No Torznab/Prowlarr indexers configured yet. Add one in <strong>Settings → Indexers</strong>.</p>
-              ) : releaseModal.results.length === 0 ? (
-                <p style={{ color: 'var(--mut)', margin: 0 }}>No releases found across {releaseModal.indexerCount} indexer(s).</p>
-              ) : (
-                <table className="tbl">
-                  <thead><tr><th style={{ width: '54%' }}>Release &amp; Score</th><th className="num">Size</th><th className="num">Seeds</th><th className="num">Grab</th></tr></thead>
-                  <tbody>
-                    {releaseModal.results.slice(0, 25).map((r, i) => (
-                      <tr key={i}>
-                        <td>
-                          <div className="clip" title={r.title}><strong>{r.title}</strong></div>
-                          <div className="reasons">
-                            <span className={`tag ${r.score.rejected ? 'bad' : 'ok'}`}>{r.score.score} pts</span>
-                            {r.score.reasons.slice(0, 4).map((rs, j) => (
-                              <span key={j} className="tag">{rs.points >= 0 ? `+${rs.points}` : rs.points} {rs.rule}</span>
-                            ))}
+            <div className="card-body">
+              <form className="bar" onSubmit={runCmdSearch}>
+                <input
+                  ref={cmdInputRef}
+                  className="in grow"
+                  placeholder='Try "korean thriller 2022+ 8.0+", "anime 2024", "tt6751668", or any movie/show...'
+                  value={cmdQuery}
+                  onChange={(e) => setCmdQuery(e.target.value)}
+                />
+                <button className="btn acc" type="submit" disabled={cmdBusy}><Sparkles size={13} /> {cmdBusy ? 'Searching...' : 'Go'}</button>
+              </form>
+              <div className="bar" style={{ marginBottom: 12 }}>
+                {['korean thriller 2020+ 7.5+', 'anime 2024', 'french drama 8.0+', 'tt6751668'].map((ex) => (
+                  <button key={ex} type="button" className="chip" onClick={() => { setCmdQuery(ex); apiFetch(`/api/smart-search?q=${encodeURIComponent(ex)}`).then(setCmdRes); }}>
+                    {ex}
+                  </button>
+                ))}
+              </div>
+
+              {cmdRes && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {cmdRes.library?.length > 0 && (
+                    <div>
+                      <div className="kick" style={{ marginBottom: 6 }}>In Your Library ({cmdRes.library.length})</div>
+                      <ul className="list" style={{ border: '1px solid var(--line)', borderRadius: 'var(--r)' }}>
+                        {cmdRes.library.map((it) => (
+                          <li key={it.id}>
+                            <div className="list-main">
+                              <div className="list-title">{it.title} ({it.year || '—'}) <span className="tag acc">{it.shelfSlug || it.mediaType}</span></div>
+                              <div className="list-sub">{it.status} · {it.qualityProfile}</div>
+                            </div>
+                            <button className="btn o xs" type="button" onClick={() => { setCmdOpen(false); openReleaseSearch(it); }}>Releases</button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="kick" style={{ marginBottom: 6 }}>Catalog Matches ({(cmdRes.items || []).length})</div>
+                    <ul className="list" style={{ border: '1px solid var(--line)', borderRadius: 'var(--r)' }}>
+                      {(cmdRes.items || []).slice(0, 10).map((it) => (
+                        <li key={`${it.mediaType}-${it.tmdbId}`}>
+                          <div className="row-title">
+                            {it.posterUrl && <img className="thumb" src={it.posterUrl} alt="" />}
+                            <div>
+                              <div className="list-title">{it.title} {it.year ? `(${it.year})` : ''}</div>
+                              <div className="list-sub">{it.mediaType.toUpperCase()}{it.rating > 0 ? ` · ★ ${Number(it.rating).toFixed(1)}` : ''}{it.originCountries?.[0] ? ` · ${it.originCountries[0]}` : ''}</div>
+                            </div>
                           </div>
-                        </td>
-                        <td className="num">{fmtBytes(r.sizeBytes)}</td>
-                        <td className="num">{r.seeders}</td>
-                        <td className="num"><button className="btn xs" onClick={() => grabRelease(r)}>Grab</button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                          <div style={{ display: 'flex', gap: 5 }}>
+                            <button className="btn xs" type="button" onClick={() => { setCmdOpen(false); openSmartAdd(it, 'add'); }}><Plus size={12} /> Add</button>
+                            <button className="btn o xs" type="button" onClick={() => { setCmdOpen(false); openSmartAdd(it, 'request'); }}><Bookmark size={12} /></button>
+                          </div>
+                        </li>
+                      ))}
+                      {(cmdRes.items || []).length === 0 && <div className="empty">No catalog matches found.</div>}
+                    </ul>
+                  </div>
+                </div>
               )}
             </div>
           </div>
         </div>
       )}
 
-      {toast && <div className="toast">{toast}</div>}
+      {/* SMART ADD / REQUEST MODAL (Auto-Matched Shelf + Profile + Max Size Override) */}
+      {addModal && (
+        <div className="modal-bg" onClick={() => setAddModal(null)}>
+          <div className="modal" style={{ width: 'min(520px, 100%)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="exh-h">
+              <span>{addModal.mode === 'request' ? 'SUBMIT MEDIA REQUEST' : 'ADD TO SHELF-ROUTED LIBRARY'}</span>
+              <button className="btn o xs" type="button" onClick={() => setAddModal(null)}><X size={13} /></button>
+            </div>
+            <form className="card-body" onSubmit={confirmSmartAdd} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="row-title">
+                {addModal.item.posterUrl && <img className="thumb" style={{ width: 48, height: 72 }} src={addModal.item.posterUrl} alt="" />}
+                <div>
+                  <div className="list-title" style={{ fontSize: 16 }}>{addModal.item.title} {addModal.item.year ? `(${addModal.item.year})` : ''}</div>
+                  <div className="list-sub">
+                    {addModal.item.mediaType.toUpperCase()}
+                    {addModal.item.originCountries?.length ? ` · ${addModal.item.originCountries.join(', ')}` : ''}
+                    {addModal.item.genres?.length ? ` · ${addModal.item.genres.slice(0, 3).join(', ')}` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div className="field">
+                <label>Target Shelf (Auto-Detected)</label>
+                <select className="sel" value={addModal.shelfSlug} onChange={(e) => {
+                  const sh = shelves.find((s) => s.slug === e.target.value);
+                  const prof = profiles.find((p) => p.slug === (sh?.qualityProfile || addModal.qualityProfile));
+                  setAddModal({
+                    ...addModal,
+                    shelfSlug: e.target.value,
+                    qualityProfile: sh?.qualityProfile || addModal.qualityProfile,
+                    maxSizeGb: prof?.maxSizeGb ? String(prof.maxSizeGb) : addModal.maxSizeGb,
+                  });
+                }}>
+                  {shelves.map((sh) => <option key={sh.slug} value={sh.slug}>{sh.name} ({sh.rootPath})</option>)}
+                </select>
+              </div>
+
+              <div className="form-row">
+                <div className="field">
+                  <label>Quality Profile</label>
+                  <select className="sel" value={addModal.qualityProfile} onChange={(e) => {
+                    const prof = profiles.find((p) => p.slug === e.target.value);
+                    setAddModal({ ...addModal, qualityProfile: e.target.value, maxSizeGb: prof?.maxSizeGb ? String(prof.maxSizeGb) : '' });
+                  }}>
+                    {profiles.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
+                  </select>
+                </div>
+                {addModal.mode === 'add' && (
+                  <div className="field">
+                    <label>Max File Size Override (GB)</label>
+                    <input className="in mono" type="number" step="0.5" min="0" value={addModal.maxSizeGb} onChange={(e) => setAddModal({ ...addModal, maxSizeGb: e.target.value })} placeholder="Profile default" />
+                  </div>
+                )}
+              </div>
+
+              <div className="bar" style={{ marginBottom: 0, justifyContent: 'flex-end' }}>
+                <button className="btn o" type="button" onClick={() => setAddModal(null)}>Cancel</button>
+                <button className="btn acc" type="submit">
+                  {addModal.mode === 'request' ? <><Bookmark size={13} /> Submit Request</> : <><Plus size={13} /> Add &amp; Monitor</>}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* RELEASE SEARCH MODAL */}
+      {releaseModal && (
+        <div className="modal-bg" onClick={() => setReleaseModal(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="exh-h">
+              <span>RELEASES · {releaseModal.item.title} ({releaseModal.item.qualityProfile})</span>
+              <button className="btn o xs" type="button" onClick={() => setReleaseModal(null)}><X size={13} /></button>
+            </div>
+            <div className="card-body">
+              {releaseModal.loading ? (
+                <div className="empty">Querying Torznab / Prowlarr indexers and scoring candidates...</div>
+              ) : releaseModal.indexerCount === 0 ? (
+                <div className="empty">
+                  No indexers configured yet. Add a Torznab / Prowlarr indexer in{' '}
+                  <button className="btn o xs" type="button" onClick={() => { setReleaseModal(null); navigate('settings', { sub: 'integrations' }); }}>Settings → Integrations</button>.
+                </div>
+              ) : releaseModal.results.length === 0 ? (
+                <div className="empty">No matching releases returned by your indexers.</div>
+              ) : (
+                <ul className="list">
+                  {releaseModal.results.map((r, i) => (
+                    <li key={i}>
+                      <div className="list-main">
+                        <div className="list-title" style={{ fontSize: 13 }}>{r.title}</div>
+                        <div className="list-sub">{r.indexerName} · {fmtBytes(r.sizeBytes)} · {r.seeders} seeders</div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
+                          <span className={`tag ${r.score.rejected ? 'bad' : 'ok'}`}>{r.score.rejected ? 'REJECTED' : `SCORE ${r.score.score}`}</span>
+                          {(r.score.reasons || []).map((rs, j) => (
+                            <span key={j} className={`tag ${rs.points >= 0 ? 'ok' : 'bad'}`}>{rs.points >= 0 ? `+${rs.points}` : rs.points} {rs.rule}</span>
+                          ))}
+                        </div>
+                      </div>
+                      <button className={`btn xs ${r.score.rejected ? 'o' : 'acc'}`} type="button" onClick={() => grabRelease(r, releaseModal.item.shelfSlug)}>
+                        <Download size={12} /> {r.score.rejected ? 'Override' : 'Grab'}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
     </>
   );
 }

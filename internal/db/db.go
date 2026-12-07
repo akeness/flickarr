@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/akeness/flickarr/internal/parser"
@@ -15,26 +16,55 @@ type Store struct {
 }
 
 type LibraryItem struct {
-	ID             int64  `json:"id"`
-	MediaType      string `json:"mediaType"` // movie | tv
-	TMDBID         int    `json:"tmdbId"`
-	IMDbID         string `json:"imdbId,omitempty"`
-	Title          string `json:"title"`
-	Year           int    `json:"year,omitempty"`
-	PosterURL      string `json:"posterUrl,omitempty"`
-	BackdropURL    string `json:"backdropUrl,omitempty"`
-	Overview       string `json:"overview,omitempty"`
-	Rating         float64 `json:"rating,omitempty"`
-	Status         string `json:"status"` // wanted | downloading | available | upgrading
-	Monitored      bool   `json:"monitored"`
-	QualityProfile string `json:"qualityProfile"`
-	RootFolder     string `json:"rootFolder,omitempty"`
-	FilePath       string `json:"filePath,omitempty"`
-	FileQuality    string `json:"fileQuality,omitempty"`
-	FileSizeBytes  int64  `json:"fileSizeBytes,omitempty"`
-	ReleaseDate    string `json:"releaseDate,omitempty"`
-	AddedAt        int64  `json:"addedAt"`
-	UpdatedAt      int64  `json:"updatedAt"`
+	ID              int64   `json:"id"`
+	MediaType       string  `json:"mediaType"` // movie | tv
+	TMDBID          int     `json:"tmdbId"`
+	IMDbID          string  `json:"imdbId,omitempty"`
+	Title           string  `json:"title"`
+	Year            int     `json:"year,omitempty"`
+	PosterURL       string  `json:"posterUrl,omitempty"`
+	BackdropURL     string  `json:"backdropUrl,omitempty"`
+	Overview        string  `json:"overview,omitempty"`
+	Rating          float64 `json:"rating,omitempty"`
+	Status          string  `json:"status"` // wanted | downloading | available | upgrading
+	Monitored       bool    `json:"monitored"`
+	QualityProfile  string  `json:"qualityProfile"`
+	ShelfSlug       string  `json:"shelfSlug,omitempty"`
+	OriginCountry   string  `json:"originCountry,omitempty"`
+	Genres          string  `json:"genres,omitempty"`
+	MaxSizeGB       float64 `json:"maxSizeGb,omitempty"`
+	RootFolder      string  `json:"rootFolder,omitempty"`
+	FilePath        string  `json:"filePath,omitempty"`
+	FileQuality     string  `json:"fileQuality,omitempty"`
+	FileSizeBytes   int64   `json:"fileSizeBytes,omitempty"`
+	ReleaseDate     string  `json:"releaseDate,omitempty"`
+	AddedAt         int64   `json:"addedAt"`
+	UpdatedAt       int64   `json:"updatedAt"`
+}
+
+type Shelf struct {
+	ID               int64  `json:"id"`
+	Slug             string `json:"slug"`
+	Name             string `json:"name"`
+	MediaType        string `json:"mediaType"` // all | movie | tv
+	OriginCountries  string `json:"originCountries,omitempty"` // CSV e.g. "JP" or "KR"
+	OriginalLanguage string `json:"originalLanguage,omitempty"` // e.g. "ja", "ko"
+	Genres           string `json:"genres,omitempty"` // CSV e.g. "Animation"
+	RootPath         string `json:"rootPath"`
+	QualityProfile   string `json:"qualityProfile"`
+	DownloadCategory string `json:"downloadCategory"`
+	Priority         int    `json:"priority"`
+	Enabled          bool   `json:"enabled"`
+}
+
+type NamingSettings struct {
+	MovieFolderTemplate  string `json:"movieFolderTemplate"`
+	MovieFileTemplate    string `json:"movieFileTemplate"`
+	SeriesFolderTemplate string `json:"seriesFolderTemplate"`
+	EpisodeFileTemplate  string `json:"episodeFileTemplate"`
+	PreferHardlinks      bool   `json:"preferHardlinks"`
+	RssSyncMinutes       int    `json:"rssSyncMinutes"`
+	ListSyncHours        int    `json:"listSyncHours"`
 }
 
 type Indexer struct {
@@ -83,6 +113,7 @@ type MediaRequest struct {
 	PosterURL      string `json:"posterUrl,omitempty"`
 	RequestedBy    string `json:"requestedBy"`
 	QualityProfile string `json:"qualityProfile"`
+	ShelfSlug      string `json:"shelfSlug,omitempty"`
 	Status         string `json:"status"` // pending | approved | available | declined
 	CreatedAt      int64  `json:"createdAt"`
 }
@@ -144,6 +175,10 @@ func (s *Store) migrate() error {
 		status TEXT NOT NULL DEFAULT 'wanted',
 		monitored INTEGER NOT NULL DEFAULT 1,
 		quality_profile TEXT NOT NULL DEFAULT 'balanced-1080p',
+		shelf_slug TEXT NOT NULL DEFAULT '',
+		origin_country TEXT NOT NULL DEFAULT '',
+		genres TEXT NOT NULL DEFAULT '',
+		max_size_gb REAL NOT NULL DEFAULT 0,
 		root_folder TEXT NOT NULL DEFAULT '',
 		file_path TEXT NOT NULL DEFAULT '',
 		file_quality TEXT NOT NULL DEFAULT '',
@@ -160,6 +195,33 @@ func (s *Store) migrate() error {
 		name TEXT NOT NULL,
 		description TEXT NOT NULL DEFAULT '',
 		config_json TEXT NOT NULL,
+		updated_at INTEGER NOT NULL
+	);
+
+	CREATE TABLE IF NOT EXISTS release_rules (
+		scope TEXT PRIMARY KEY,
+		config_json TEXT NOT NULL,
+		updated_at INTEGER NOT NULL
+	);
+
+	CREATE TABLE IF NOT EXISTS shelves (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		slug TEXT NOT NULL UNIQUE,
+		name TEXT NOT NULL,
+		media_type TEXT NOT NULL DEFAULT 'all',
+		origin_countries TEXT NOT NULL DEFAULT '',
+		original_language TEXT NOT NULL DEFAULT '',
+		genres TEXT NOT NULL DEFAULT '',
+		root_path TEXT NOT NULL DEFAULT '/media',
+		quality_profile TEXT NOT NULL DEFAULT 'balanced-1080p',
+		download_category TEXT NOT NULL DEFAULT 'flickarr',
+		priority INTEGER NOT NULL DEFAULT 50,
+		enabled INTEGER NOT NULL DEFAULT 1
+	);
+
+	CREATE TABLE IF NOT EXISTS app_settings (
+		key TEXT PRIMARY KEY,
+		value_json TEXT NOT NULL,
 		updated_at INTEGER NOT NULL
 	);
 
@@ -209,6 +271,7 @@ func (s *Store) migrate() error {
 		poster_url TEXT NOT NULL DEFAULT '',
 		requested_by TEXT NOT NULL DEFAULT 'local',
 		quality_profile TEXT NOT NULL DEFAULT 'balanced-1080p',
+		shelf_slug TEXT NOT NULL DEFAULT '',
 		status TEXT NOT NULL DEFAULT 'pending',
 		created_at INTEGER NOT NULL
 	);
@@ -242,7 +305,19 @@ func (s *Store) migrate() error {
 		return err
 	}
 
-	// Seed default TRaSH-inspired Quality Profiles
+	// Safe column upgrades for existing v0.1 databases
+	alters := []string{
+		`ALTER TABLE library_items ADD COLUMN shelf_slug TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE library_items ADD COLUMN origin_country TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE library_items ADD COLUMN genres TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE library_items ADD COLUMN max_size_gb REAL NOT NULL DEFAULT 0`,
+		`ALTER TABLE requests ADD COLUMN shelf_slug TEXT NOT NULL DEFAULT ''`,
+	}
+	for _, stmt := range alters {
+		_, _ = s.DB.Exec(stmt)
+	}
+
+	// Seed default Quality Profiles
 	now := time.Now().UnixMilli()
 	for _, prof := range parser.DefaultProfiles() {
 		raw, _ := json.Marshal(prof)
@@ -252,12 +327,34 @@ func (s *Store) migrate() error {
 		)
 	}
 
-	// Seed default FlickLedger Open List subscriptions (disabled until user toggles or syncs)
+	// Seed global Release Rules
+	defRulesRaw, _ := json.Marshal(parser.DefaultRules())
+	_, _ = s.DB.Exec(
+		`INSERT OR IGNORE INTO release_rules (scope, config_json, updated_at) VALUES ('global', ?, ?)`,
+		string(defRulesRaw), now,
+	)
+
+	// Seed universal global default Shelves (Movies, TV Shows, Anime)
+	defaultShelves := []Shelf{
+		{Slug: "anime", Name: "Anime", MediaType: "all", OriginCountries: "JP", OriginalLanguage: "ja", Genres: "Animation", RootPath: "/media/anime", QualityProfile: "anime-dual-audio", DownloadCategory: "flickarr-anime", Priority: 10, Enabled: true},
+		{Slug: "movies", Name: "Movies", MediaType: "movie", RootPath: "/media/movies", QualityProfile: "balanced-1080p", DownloadCategory: "flickarr-movies", Priority: 90, Enabled: true},
+		{Slug: "tv", Name: "TV Shows", MediaType: "tv", RootPath: "/media/tv", QualityProfile: "balanced-1080p", DownloadCategory: "flickarr-tv", Priority: 95, Enabled: true},
+	}
+	for _, sh := range defaultShelves {
+		_, _ = s.DB.Exec(
+			`INSERT OR IGNORE INTO shelves (slug, name, media_type, origin_countries, original_language, genres, root_path, quality_profile, download_category, priority, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+			sh.Slug, sh.Name, sh.MediaType, sh.OriginCountries, sh.OriginalLanguage, sh.Genres, sh.RootPath, sh.QualityProfile, sh.DownloadCategory, sh.Priority,
+		)
+	}
+
+	// Seed default global FlickLedger Open List subscriptions (replace any old regional default cleanly)
+	_, _ = s.DB.Exec(`DELETE FROM list_subscriptions WHERE url = 'https://flickledger.com/api/lists/philippines-movies.json' AND enabled = 0 AND last_synced_at = 0`)
 	defaultLists := []struct{ Name, URL, MT string }{
-		{"FlickLedger · Trending Movies", "https://flickledger.com/api/lists/trending-movies.json", "movie"},
-		{"FlickLedger · Trending TV", "https://flickledger.com/api/lists/trending-tv.json", "tv"},
-		{"FlickLedger · Most Watched Community", "https://flickledger.com/api/lists/community-most-watched.json", "auto"},
-		{"FlickLedger · Philippines Movies", "https://flickledger.com/api/lists/philippines-movies.json", "movie"},
+		{"FlickLedger · Trending Movies", "https://flickledger.com/api/lists/trending-movies.json?format=full", "movie"},
+		{"FlickLedger · Trending TV", "https://flickledger.com/api/lists/trending-tv.json?format=full", "tv"},
+		{"FlickLedger · Global Blockbuster Movies", "https://flickledger.com/api/lists/blockbuster-movies.json?format=full", "movie"},
+		{"FlickLedger · IMDb Top 150 Movies", "https://flickledger.com/api/lists/imdb-top-150-movies.json?format=full&limit=150", "movie"},
+		{"FlickLedger · Popular Anime Series", "https://flickledger.com/api/lists/popular-anime.json?format=full", "tv"},
 	}
 	for _, dl := range defaultLists {
 		_, _ = s.DB.Exec(
@@ -294,8 +391,8 @@ func (s *Store) ListActivity(limit int) []ActivityRow {
 	return out
 }
 
-func (s *Store) ListLibrary(mediaType, status string) []LibraryItem {
-	q := `SELECT id, media_type, tmdb_id, imdb_id, title, year, poster_url, backdrop_url, overview, rating, status, monitored, quality_profile, root_folder, file_path, file_quality, file_size_bytes, release_date, added_at, updated_at FROM library_items WHERE 1=1`
+func (s *Store) ListLibrary(mediaType, status, shelf string) []LibraryItem {
+	q := `SELECT id, media_type, tmdb_id, imdb_id, title, year, poster_url, backdrop_url, overview, rating, status, monitored, quality_profile, shelf_slug, origin_country, genres, max_size_gb, root_folder, file_path, file_quality, file_size_bytes, release_date, added_at, updated_at FROM library_items WHERE 1=1`
 	args := []any{}
 	if mediaType == "movie" || mediaType == "tv" {
 		q += ` AND media_type = ?`
@@ -304,6 +401,10 @@ func (s *Store) ListLibrary(mediaType, status string) []LibraryItem {
 	if status != "" && status != "all" {
 		q += ` AND status = ?`
 		args = append(args, status)
+	}
+	if shelf != "" && shelf != "all" {
+		q += ` AND shelf_slug = ?`
+		args = append(args, shelf)
 	}
 	q += ` ORDER BY updated_at DESC LIMIT 500`
 	rows, err := s.DB.Query(q, args...)
@@ -315,8 +416,15 @@ func (s *Store) ListLibrary(mediaType, status string) []LibraryItem {
 	for rows.Next() {
 		var it LibraryItem
 		var mon int
-		if rows.Scan(&it.ID, &it.MediaType, &it.TMDBID, &it.IMDbID, &it.Title, &it.Year, &it.PosterURL, &it.BackdropURL, &it.Overview, &it.Rating, &it.Status, &mon, &it.QualityProfile, &it.RootFolder, &it.FilePath, &it.FileQuality, &it.FileSizeBytes, &it.ReleaseDate, &it.AddedAt, &it.UpdatedAt) == nil {
+		if rows.Scan(&it.ID, &it.MediaType, &it.TMDBID, &it.IMDbID, &it.Title, &it.Year, &it.PosterURL, &it.BackdropURL, &it.Overview, &it.Rating, &it.Status, &mon, &it.QualityProfile, &it.ShelfSlug, &it.OriginCountry, &it.Genres, &it.MaxSizeGB, &it.RootFolder, &it.FilePath, &it.FileQuality, &it.FileSizeBytes, &it.ReleaseDate, &it.AddedAt, &it.UpdatedAt) == nil {
 			it.Monitored = mon == 1
+			if it.ShelfSlug == "" {
+				if it.MediaType == "tv" {
+					it.ShelfSlug = "tv"
+				} else {
+					it.ShelfSlug = "movies"
+				}
+			}
 			out = append(out, it)
 		}
 	}
@@ -327,6 +435,16 @@ func (s *Store) UpsertLibraryItem(it LibraryItem) (LibraryItem, error) {
 	now := time.Now().UnixMilli()
 	if it.MediaType != "tv" {
 		it.MediaType = "movie"
+	}
+	if it.ShelfSlug == "" {
+		matched := s.MatchShelf(it.MediaType, splitCSV(it.OriginCountry), "", splitCSV(it.Genres))
+		it.ShelfSlug = matched.Slug
+		if it.QualityProfile == "" {
+			it.QualityProfile = matched.QualityProfile
+		}
+		if it.RootFolder == "" {
+			it.RootFolder = matched.RootPath
+		}
 	}
 	if it.QualityProfile == "" {
 		it.QualityProfile = "balanced-1080p"
@@ -339,8 +457,8 @@ func (s *Store) UpsertLibraryItem(it LibraryItem) (LibraryItem, error) {
 		mon = 1
 	}
 	_, err := s.DB.Exec(`
-		INSERT INTO library_items (media_type, tmdb_id, imdb_id, title, year, poster_url, backdrop_url, overview, rating, status, monitored, quality_profile, root_folder, file_path, file_quality, file_size_bytes, release_date, added_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO library_items (media_type, tmdb_id, imdb_id, title, year, poster_url, backdrop_url, overview, rating, status, monitored, quality_profile, shelf_slug, origin_country, genres, max_size_gb, root_folder, file_path, file_quality, file_size_bytes, release_date, added_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(media_type, tmdb_id) DO UPDATE SET
 			title = COALESCE(NULLIF(excluded.title, ''), library_items.title),
 			year = CASE WHEN excluded.year > 0 THEN excluded.year ELSE library_items.year END,
@@ -349,16 +467,21 @@ func (s *Store) UpsertLibraryItem(it LibraryItem) (LibraryItem, error) {
 			rating = CASE WHEN excluded.rating > 0 THEN excluded.rating ELSE library_items.rating END,
 			monitored = excluded.monitored,
 			quality_profile = excluded.quality_profile,
+			shelf_slug = COALESCE(NULLIF(excluded.shelf_slug, ''), library_items.shelf_slug),
+			origin_country = COALESCE(NULLIF(excluded.origin_country, ''), library_items.origin_country),
+			genres = COALESCE(NULLIF(excluded.genres, ''), library_items.genres),
+			max_size_gb = CASE WHEN excluded.max_size_gb > 0 THEN excluded.max_size_gb ELSE library_items.max_size_gb END,
+			root_folder = COALESCE(NULLIF(excluded.root_folder, ''), library_items.root_folder),
 			status = CASE WHEN library_items.file_path != '' THEN 'available' ELSE excluded.status END,
 			updated_at = excluded.updated_at
-	`, it.MediaType, it.TMDBID, it.IMDbID, it.Title, it.Year, it.PosterURL, it.BackdropURL, it.Overview, it.Rating, it.Status, mon, it.QualityProfile, it.RootFolder, it.FilePath, it.FileQuality, it.FileSizeBytes, it.ReleaseDate, now, now)
+	`, it.MediaType, it.TMDBID, it.IMDbID, it.Title, it.Year, it.PosterURL, it.BackdropURL, it.Overview, it.Rating, it.Status, mon, it.QualityProfile, it.ShelfSlug, it.OriginCountry, it.Genres, it.MaxSizeGB, it.RootFolder, it.FilePath, it.FileQuality, it.FileSizeBytes, it.ReleaseDate, now, now)
 	if err != nil {
 		return it, err
 	}
 	var got LibraryItem
 	var m int
-	_ = s.DB.QueryRow(`SELECT id, media_type, tmdb_id, imdb_id, title, year, poster_url, backdrop_url, overview, rating, status, monitored, quality_profile, root_folder, file_path, file_quality, file_size_bytes, release_date, added_at, updated_at FROM library_items WHERE media_type=? AND tmdb_id=?`, it.MediaType, it.TMDBID).
-		Scan(&got.ID, &got.MediaType, &got.TMDBID, &got.IMDbID, &got.Title, &got.Year, &got.PosterURL, &got.BackdropURL, &got.Overview, &got.Rating, &got.Status, &m, &got.QualityProfile, &got.RootFolder, &got.FilePath, &got.FileQuality, &got.FileSizeBytes, &got.ReleaseDate, &got.AddedAt, &got.UpdatedAt)
+	_ = s.DB.QueryRow(`SELECT id, media_type, tmdb_id, imdb_id, title, year, poster_url, backdrop_url, overview, rating, status, monitored, quality_profile, shelf_slug, origin_country, genres, max_size_gb, root_folder, file_path, file_quality, file_size_bytes, release_date, added_at, updated_at FROM library_items WHERE media_type=? AND tmdb_id=?`, it.MediaType, it.TMDBID).
+		Scan(&got.ID, &got.MediaType, &got.TMDBID, &got.IMDbID, &got.Title, &got.Year, &got.PosterURL, &got.BackdropURL, &got.Overview, &got.Rating, &got.Status, &m, &got.QualityProfile, &got.ShelfSlug, &got.OriginCountry, &got.Genres, &got.MaxSizeGB, &got.RootFolder, &got.FilePath, &got.FileQuality, &got.FileSizeBytes, &got.ReleaseDate, &got.AddedAt, &got.UpdatedAt)
 	got.Monitored = m == 1
 	return got, nil
 }
@@ -408,6 +531,237 @@ func (s *Store) GetQualityProfile(slug string) parser.ProfileWeights {
 		}
 	}
 	return parser.DefaultProfiles()[0]
+}
+
+func (s *Store) SaveQualityProfile(p parser.ProfileWeights) (parser.ProfileWeights, error) {
+	p.Slug = slugifySimple(p.Slug)
+	if p.Slug == "" {
+		p.Slug = slugifySimple(p.Name)
+	}
+	if p.Slug == "" || strings.TrimSpace(p.Name) == "" {
+		return p, fmt.Errorf("profile name and slug required")
+	}
+	if p.Resolution == nil {
+		p.Resolution = map[string]int{"1080p": 800, "2160p": 350, "720p": 250, "480p": -300}
+	}
+	if p.Source == nil {
+		p.Source = map[string]int{"WEB-DL": 500, "BluRay": 550, "REMUX": 300, "WEBRip": 300, "HDTV": 150, "CAM": -2000}
+	}
+	if p.Codec == nil {
+		p.Codec = map[string]int{"HEVC": 160, "AV1": 140, "H264": 120}
+	}
+	raw, err := json.Marshal(p)
+	if err != nil {
+		return p, err
+	}
+	_, err = s.DB.Exec(`
+		INSERT INTO quality_profiles (slug, name, description, config_json, updated_at)
+		VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT(slug) DO UPDATE SET name=excluded.name, description=excluded.description, config_json=excluded.config_json, updated_at=excluded.updated_at
+	`, p.Slug, p.Name, p.Description, string(raw), time.Now().UnixMilli())
+	return p, err
+}
+
+func (s *Store) DeleteQualityProfile(slug string) error {
+	_, err := s.DB.Exec(`DELETE FROM quality_profiles WHERE slug = ?`, slug)
+	return err
+}
+
+func (s *Store) GetReleaseRules(scope string) parser.ReleaseRules {
+	if scope == "" {
+		scope = "global"
+	}
+	var raw string
+	if err := s.DB.QueryRow(`SELECT config_json FROM release_rules WHERE scope = ?`, scope).Scan(&raw); err == nil {
+		var r parser.ReleaseRules
+		if json.Unmarshal([]byte(raw), &r) == nil {
+			if r.Scope == "" {
+				r.Scope = scope
+			}
+			return r
+		}
+	}
+	if scope != "global" {
+		return s.GetReleaseRules("global")
+	}
+	return parser.DefaultRules()
+}
+
+func (s *Store) SaveReleaseRules(r parser.ReleaseRules) (parser.ReleaseRules, error) {
+	if strings.TrimSpace(r.Scope) == "" {
+		r.Scope = "global"
+	}
+	raw, err := json.Marshal(r)
+	if err != nil {
+		return r, err
+	}
+	_, err = s.DB.Exec(`
+		INSERT INTO release_rules (scope, config_json, updated_at)
+		VALUES (?, ?, ?)
+		ON CONFLICT(scope) DO UPDATE SET config_json=excluded.config_json, updated_at=excluded.updated_at
+	`, r.Scope, string(raw), time.Now().UnixMilli())
+	return r, err
+}
+
+func (s *Store) ListShelves() []Shelf {
+	rows, err := s.DB.Query(`SELECT id, slug, name, media_type, origin_countries, original_language, genres, root_path, quality_profile, download_category, priority, enabled FROM shelves ORDER BY priority ASC, id ASC`)
+	if err != nil {
+		return []Shelf{}
+	}
+	defer rows.Close()
+	out := []Shelf{}
+	for rows.Next() {
+		var sh Shelf
+		var en int
+		if rows.Scan(&sh.ID, &sh.Slug, &sh.Name, &sh.MediaType, &sh.OriginCountries, &sh.OriginalLanguage, &sh.Genres, &sh.RootPath, &sh.QualityProfile, &sh.DownloadCategory, &sh.Priority, &en) == nil {
+			sh.Enabled = en == 1
+			out = append(out, sh)
+		}
+	}
+	return out
+}
+
+func (s *Store) SaveShelf(sh Shelf) (Shelf, error) {
+	sh.Slug = slugifySimple(sh.Slug)
+	if sh.Slug == "" {
+		sh.Slug = slugifySimple(sh.Name)
+	}
+	if sh.Slug == "" || strings.TrimSpace(sh.Name) == "" {
+		return sh, fmt.Errorf("shelf name and slug required")
+	}
+	if sh.MediaType == "" {
+		sh.MediaType = "all"
+	}
+	if sh.RootPath == "" {
+		sh.RootPath = "/media/" + sh.Slug
+	}
+	if sh.QualityProfile == "" {
+		sh.QualityProfile = "balanced-1080p"
+	}
+	if sh.DownloadCategory == "" {
+		sh.DownloadCategory = "flickarr-" + sh.Slug
+	}
+	if sh.Priority == 0 {
+		sh.Priority = 40
+	}
+	en := 1
+	if !sh.Enabled && sh.ID > 0 {
+		en = 0
+	}
+	_, err := s.DB.Exec(`
+		INSERT INTO shelves (slug, name, media_type, origin_countries, original_language, genres, root_path, quality_profile, download_category, priority, enabled)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(slug) DO UPDATE SET
+			name=excluded.name, media_type=excluded.media_type, origin_countries=excluded.origin_countries,
+			original_language=excluded.original_language, genres=excluded.genres, root_path=excluded.root_path,
+			quality_profile=excluded.quality_profile, download_category=excluded.download_category,
+			priority=excluded.priority, enabled=excluded.enabled
+	`, sh.Slug, sh.Name, sh.MediaType, strings.ToUpper(strings.TrimSpace(sh.OriginCountries)), strings.ToLower(strings.TrimSpace(sh.OriginalLanguage)), strings.TrimSpace(sh.Genres), sh.RootPath, sh.QualityProfile, sh.DownloadCategory, sh.Priority, en)
+	if err != nil {
+		return sh, err
+	}
+	for _, item := range s.ListShelves() {
+		if item.Slug == sh.Slug {
+			return item, nil
+		}
+	}
+	return sh, nil
+}
+
+func (s *Store) DeleteShelf(slug string) error {
+	_, err := s.DB.Exec(`DELETE FROM shelves WHERE slug = ?`, slug)
+	return err
+}
+
+// MatchShelf picks the highest-priority enabled Shelf matching a title's type, country, language, and genres.
+func (s *Store) MatchShelf(mediaType string, countries []string, origLang string, genres []string) Shelf {
+	shelves := s.ListShelves()
+	mt := strings.ToLower(strings.TrimSpace(mediaType))
+	if mt != "tv" {
+		mt = "movie"
+	}
+	cSet := map[string]bool{}
+	for _, c := range countries {
+		cSet[strings.ToUpper(strings.TrimSpace(c))] = true
+	}
+	gSet := map[string]bool{}
+	for _, g := range genres {
+		gSet[strings.ToLower(strings.TrimSpace(g))] = true
+	}
+	lang := strings.ToLower(strings.TrimSpace(origLang))
+
+	for _, sh := range shelves {
+		if !sh.Enabled {
+			continue
+		}
+		if sh.MediaType != "all" && sh.MediaType != mt {
+			continue
+		}
+		wantCountries := splitCSV(sh.OriginCountries)
+		wantLang := strings.ToLower(strings.TrimSpace(sh.OriginalLanguage))
+		wantGenres := splitCSV(sh.Genres)
+
+		// Specific country/language match
+		if len(wantCountries) > 0 || wantLang != "" {
+			countryOK := false
+			for _, wc := range wantCountries {
+				if cSet[strings.ToUpper(wc)] {
+					countryOK = true
+					break
+				}
+			}
+			langOK := wantLang != "" && lang == wantLang
+			if !countryOK && !langOK {
+				continue
+			}
+		}
+		if len(wantGenres) > 0 {
+			genreOK := false
+			for _, wg := range wantGenres {
+				if gSet[strings.ToLower(wg)] {
+					genreOK = true
+					break
+				}
+			}
+			if !genreOK {
+				continue
+			}
+		}
+		return sh
+	}
+	if mt == "tv" {
+		return Shelf{Slug: "tv", Name: "TV Shows", MediaType: "tv", RootPath: "/media/tv", QualityProfile: "balanced-1080p", DownloadCategory: "flickarr-tv"}
+	}
+	return Shelf{Slug: "movies", Name: "Movies", MediaType: "movie", RootPath: "/media/movies", QualityProfile: "balanced-1080p", DownloadCategory: "flickarr-movies"}
+}
+
+func (s *Store) GetNamingSettings() NamingSettings {
+	def := NamingSettings{
+		MovieFolderTemplate:  "{Title} ({Year})",
+		MovieFileTemplate:    "{Title} ({Year}) - {Quality} {Codec}",
+		SeriesFolderTemplate: "{Series} ({Year})/Season {Season:02d}",
+		EpisodeFileTemplate:  "{Series} - S{Season:02d}E{Episode:02d} - {Quality}",
+		PreferHardlinks:      true,
+		RssSyncMinutes:       15,
+		ListSyncHours:        6,
+	}
+	var raw string
+	if err := s.DB.QueryRow(`SELECT value_json FROM app_settings WHERE key = 'naming'`).Scan(&raw); err == nil {
+		_ = json.Unmarshal([]byte(raw), &def)
+	}
+	return def
+}
+
+func (s *Store) SaveNamingSettings(n NamingSettings) (NamingSettings, error) {
+	raw, err := json.Marshal(n)
+	if err != nil {
+		return n, err
+	}
+	_, err = s.DB.Exec(`
+		INSERT INTO app_settings (key, value_json, updated_at) VALUES ('naming', ?, ?)
+		ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json, updated_at=excluded.updated_at
+	`, string(raw), time.Now().UnixMilli())
+	return n, err
 }
 
 func (s *Store) ListIndexers() []Indexer {
@@ -543,7 +897,7 @@ func (s *Store) DeleteSubscription(id int64) error {
 }
 
 func (s *Store) ListRequests() []MediaRequest {
-	rows, err := s.DB.Query(`SELECT id, media_type, tmdb_id, title, year, poster_url, requested_by, quality_profile, status, created_at FROM requests ORDER BY created_at DESC LIMIT 200`)
+	rows, err := s.DB.Query(`SELECT id, media_type, tmdb_id, title, year, poster_url, requested_by, quality_profile, shelf_slug, status, created_at FROM requests ORDER BY created_at DESC LIMIT 200`)
 	if err != nil {
 		return []MediaRequest{}
 	}
@@ -551,7 +905,7 @@ func (s *Store) ListRequests() []MediaRequest {
 	out := []MediaRequest{}
 	for rows.Next() {
 		var r MediaRequest
-		if rows.Scan(&r.ID, &r.MediaType, &r.TMDBID, &r.Title, &r.Year, &r.PosterURL, &r.RequestedBy, &r.QualityProfile, &r.Status, &r.CreatedAt) == nil {
+		if rows.Scan(&r.ID, &r.MediaType, &r.TMDBID, &r.Title, &r.Year, &r.PosterURL, &r.RequestedBy, &r.QualityProfile, &r.ShelfSlug, &r.Status, &r.CreatedAt) == nil {
 			out = append(out, r)
 		}
 	}
@@ -569,8 +923,8 @@ func (s *Store) AddRequest(r MediaRequest) (MediaRequest, error) {
 		r.Status = "pending"
 	}
 	r.CreatedAt = time.Now().UnixMilli()
-	res, err := s.DB.Exec(`INSERT INTO requests (media_type, tmdb_id, title, year, poster_url, requested_by, quality_profile, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		r.MediaType, r.TMDBID, r.Title, r.Year, r.PosterURL, r.RequestedBy, r.QualityProfile, r.Status, r.CreatedAt)
+	res, err := s.DB.Exec(`INSERT INTO requests (media_type, tmdb_id, title, year, poster_url, requested_by, quality_profile, shelf_slug, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		r.MediaType, r.TMDBID, r.Title, r.Year, r.PosterURL, r.RequestedBy, r.QualityProfile, r.ShelfSlug, r.Status, r.CreatedAt)
 	if err != nil {
 		return r, err
 	}
@@ -673,5 +1027,33 @@ func (s *Store) Stats() map[string]int {
 		"indexers":        get(`SELECT COUNT(*) FROM indexers WHERE enabled=1`),
 		"clients":         get(`SELECT COUNT(*) FROM download_clients WHERE enabled=1`),
 		"lists":           get(`SELECT COUNT(*) FROM list_subscriptions WHERE enabled=1`),
+		"shelves":         get(`SELECT COUNT(*) FROM shelves WHERE enabled=1`),
 	}
+}
+
+func splitCSV(s string) []string {
+	parts := strings.Split(s, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if t := strings.TrimSpace(p); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+func slugifySimple(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	var b strings.Builder
+	prevDash := false
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+			prevDash = false
+		} else if !prevDash && b.Len() > 0 {
+			b.WriteRune('-')
+			prevDash = true
+		}
+	}
+	return strings.TrimRight(b.String(), "-")
 }

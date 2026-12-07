@@ -12,10 +12,12 @@ import (
 
 	"github.com/akeness/flickarr/internal/config"
 	"github.com/akeness/flickarr/internal/db"
+	"github.com/akeness/flickarr/internal/detect"
 	"github.com/akeness/flickarr/internal/downloader"
 	"github.com/akeness/flickarr/internal/events"
 	"github.com/akeness/flickarr/internal/indexer"
 	"github.com/akeness/flickarr/internal/metadata"
+	"github.com/akeness/flickarr/internal/migrate"
 	"github.com/akeness/flickarr/internal/parser"
 	"github.com/akeness/flickarr/internal/scanner"
 	"github.com/akeness/flickarr/web"
@@ -52,19 +54,31 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/events", s.handleSSE)
 	s.mux.HandleFunc("/api/dashboard", s.handleDashboard)
 
-	// Discover & Metadata (powered natively by FlickLedger Open API + optional TMDB)
+	// Discover, Open Lists & Smart Search (powered natively by FlickLedger Open API + optional TMDB)
+	s.mux.HandleFunc("/api/open-lists", s.handleOpenLists)
 	s.mux.HandleFunc("/api/discover", s.handleDiscover)
 	s.mux.HandleFunc("/api/search", s.handleSearch)
+	s.mux.HandleFunc("/api/smart-search", s.handleSmartSearch)
 
-	// Unified Movies + TV Library
+	// Unified Movies + TV + Anime Library & Shelves
 	s.mux.HandleFunc("/api/library", s.handleLibrary)
 	s.mux.HandleFunc("/api/library/", s.handleLibraryItem)
+	s.mux.HandleFunc("/api/shelves", s.handleShelves)
+	s.mux.HandleFunc("/api/shelves/match", s.handleShelfMatch)
+	s.mux.HandleFunc("/api/shelves/", s.handleShelfItem)
 
-	// Explainable Release Parser & Interactive Torznab Search + Grab
+	// Editable Quality Profiles, Release Rules & Explainable Parser/Scorer
 	s.mux.HandleFunc("/api/profiles", s.handleProfiles)
+	s.mux.HandleFunc("/api/profiles/", s.handleProfileItem)
+	s.mux.HandleFunc("/api/rules", s.handleRules)
+	s.mux.HandleFunc("/api/settings/naming", s.handleNaming)
 	s.mux.HandleFunc("/api/parse-test", s.handleParseTest)
 	s.mux.HandleFunc("/api/releases/search", s.handleReleaseSearch)
 	s.mux.HandleFunc("/api/releases/grab", s.handleReleaseGrab)
+
+	// Auto-Detect Local Services & 1-Click Radarr/Sonarr Migration
+	s.mux.HandleFunc("/api/system/detect", s.handleDetect)
+	s.mux.HandleFunc("/api/migrate/arr", s.handleMigrateArr)
 
 	// Live Queue & Disk Scanner
 	s.mux.HandleFunc("/api/queue", s.handleQueue)
@@ -78,7 +92,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/lists", s.handleLists)
 	s.mux.HandleFunc("/api/lists/", s.handleListAction)
 
-	// Settings: Indexers, Download Clients, Root Folders, Media Servers
+	// Integrations: Indexers, Download Clients, Root Folders, Media Servers
 	s.mux.HandleFunc("/api/indexers", s.handleIndexers)
 	s.mux.HandleFunc("/api/indexers/", s.handleIndexerItem)
 	s.mux.HandleFunc("/api/clients", s.handleClients)
@@ -88,7 +102,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/servers", s.handleServers)
 	s.mux.HandleFunc("/api/servers/", s.handleServerItem)
 
-	// Embedded React/Vite SPA
+	// Embedded React/Vite SPA with full URL history fallback
 	distFS, _ := fs.Sub(web.DistFS, "dist")
 	fileServer := http.FileServer(http.FS(distFS))
 	s.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -120,12 +134,13 @@ func (s *Server) routes() {
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
-		"ok":             true,
-		"service":        "flickarr",
-		"version":        s.Cfg.Version,
-		"flickLedgerUrl": s.Cfg.FlickLedgerURL,
-		"tmdbConfigured": s.Cfg.TMDBApiKey != "",
-		"stats":          s.Store.Stats(),
+		"ok":                true,
+		"service":           "flickarr",
+		"version":           s.Cfg.Version,
+		"flickLedgerUrl":    s.Cfg.FlickLedgerURL,
+		"tmdbConfigured":    s.Cfg.TMDBApiKey != "",
+		"autoDetectEnabled": !s.Cfg.DisableAutoDetect,
+		"stats":             s.Store.Stats(),
 	})
 }
 
@@ -167,28 +182,73 @@ func (s *Server) handleSSE(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
-		"ok":             true,
-		"version":        s.Cfg.Version,
-		"flickLedgerUrl": s.Cfg.FlickLedgerURL,
-		"stats":          s.Store.Stats(),
-		"activity":       s.Store.ListActivity(20),
-		"recentLibrary":  s.Store.ListLibrary("", ""),
-		"queue":          downloader.FetchAllQueues(s.Store.ListDownloadClients()),
-		"requests":       s.Store.ListRequests(),
+		"ok":                true,
+		"version":           s.Cfg.Version,
+		"flickLedgerUrl":    s.Cfg.FlickLedgerURL,
+		"autoDetectEnabled": !s.Cfg.DisableAutoDetect,
+		"stats":             s.Store.Stats(),
+		"activity":          s.Store.ListActivity(20),
+		"recentLibrary":     s.Store.ListLibrary("", "", ""),
+		"queue":             downloader.FetchAllQueues(s.Store.ListDownloadClients()),
+		"requests":          s.Store.ListRequests(),
+		"shelves":           s.Store.ListShelves(),
 	})
 }
 
+func (s *Server) handleOpenLists(w http.ResponseWriter, r *http.Request) {
+	lists, err := s.Meta.FetchOpenLists()
+	if err != nil {
+		writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error(), "lists": []any{}})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "lists": lists})
+}
+
 func (s *Server) handleDiscover(w http.ResponseWriter, r *http.Request) {
-	slug := strings.TrimSpace(r.URL.Query().Get("list"))
+	q := r.URL.Query()
+	slug := strings.TrimSpace(q.Get("list"))
+	mediaType := strings.TrimSpace(q.Get("type"))
+	country := strings.TrimSpace(q.Get("country"))
+	genre := strings.TrimSpace(q.Get("genre"))
+	yearFrom := strings.TrimSpace(q.Get("yearFrom"))
+	yearTo := strings.TrimSpace(q.Get("yearTo"))
+	minRating := strings.TrimSpace(q.Get("minRating"))
+	sortBy := strings.TrimSpace(q.Get("sort"))
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	if limit <= 0 || limit > 150 {
+		limit = 40
+	}
+
+	// Use faceted discovery when any facet is active or no curated list slug is chosen
+	useFaceted := (mediaType != "" && mediaType != "all") || country != "" || genre != "" || yearFrom != "" || yearTo != "" || minRating != "" || sortBy != "" || slug == "faceted"
+	if useFaceted && (slug == "" || slug == "faceted") {
+		items, err := s.Meta.DiscoverFaceted(metadata.DiscoverParams{
+			Type:      mediaType,
+			Country:   country,
+			Genre:     genre,
+			YearFrom:  yearFrom,
+			YearTo:    yearTo,
+			MinRating: minRating,
+			Sort:      sortBy,
+			Limit:     limit,
+		})
+		if err != nil {
+			writeJSON(w, 502, map[string]any{"ok": false, "error": err.Error(), "items": []any{}})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "mode": "faceted", "items": items})
+		return
+	}
+
 	if slug == "" {
 		slug = "trending-movies"
 	}
-	items, err := s.Meta.FetchFlickLedgerList(slug, 36)
+	items, err := s.Meta.FetchFlickLedgerList(slug, limit)
 	if err != nil {
 		writeJSON(w, 502, map[string]any{"ok": false, "error": err.Error(), "items": []any{}})
 		return
 	}
-	writeJSON(w, 200, map[string]any{"ok": true, "list": slug, "items": items})
+	writeJSON(w, 200, map[string]any{"ok": true, "mode": "list", "list": slug, "items": items})
 }
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
@@ -201,12 +261,59 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true, "query": q, "items": items})
 }
 
+func (s *Server) handleSmartSearch(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		writeJSON(w, 200, map[string]any{"ok": true, "library": []any{}, "items": []any{}})
+		return
+	}
+	intent := metadata.ParseSmartQuery(q)
+
+	// 1. Instant local Library matches
+	lower := strings.ToLower(q)
+	libHits := []db.LibraryItem{}
+	for _, it := range s.Store.ListLibrary("", "", "") {
+		if strings.Contains(strings.ToLower(it.Title), lower) ||
+			(intent.IMDbID != "" && strings.EqualFold(it.IMDbID, intent.IMDbID)) ||
+			(intent.TMDBID > 0 && it.TMDBID == intent.TMDBID) {
+			libHits = append(libHits, it)
+			if len(libHits) >= 8 {
+				break
+			}
+		}
+	}
+
+	// 2. Upstream catalog search/discover/ID lookup
+	var items []metadata.DiscoverItem
+	var err error
+	switch intent.Mode {
+	case "imdb":
+		items, err = s.Meta.LookupIMDb(intent.IMDbID)
+	case "tmdb":
+		items, err = s.Meta.LookupTMDB(intent.Filters.Type, intent.TMDBID)
+	case "discover":
+		items, err = s.Meta.DiscoverFaceted(intent.Filters)
+	default:
+		term := q
+		if intent.CleanTerm != "" {
+			term = intent.CleanTerm
+		}
+		items, err = s.Meta.Search(term)
+	}
+	if err != nil {
+		writeJSON(w, 200, map[string]any{"ok": true, "intent": intent, "library": libHits, "items": []any{}, "warning": err.Error()})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "intent": intent, "library": libHits, "items": items})
+}
+
 func (s *Server) handleLibrary(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case "GET":
 		mt := r.URL.Query().Get("type")
 		st := r.URL.Query().Get("status")
-		writeJSON(w, 200, map[string]any{"ok": true, "items": s.Store.ListLibrary(mt, st)})
+		sh := r.URL.Query().Get("shelf")
+		writeJSON(w, 200, map[string]any{"ok": true, "items": s.Store.ListLibrary(mt, st, sh)})
 	case "POST":
 		var body db.LibraryItem
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -223,7 +330,7 @@ func (s *Server) handleLibrary(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 500, map[string]any{"error": err.Error()})
 			return
 		}
-		s.Store.LogActivity("library", saved.Title, fmt.Sprintf("Added %s (%s)", strings.ToUpper(saved.MediaType), saved.QualityProfile))
+		s.Store.LogActivity("library", saved.Title, fmt.Sprintf("Added to %s shelf (%s)", saved.ShelfSlug, saved.QualityProfile))
 		s.Bus.Publish("library_updated", "Added "+saved.Title, saved)
 		writeJSON(w, 200, map[string]any{"ok": true, "item": saved})
 	default:
@@ -259,8 +366,175 @@ func (s *Server) handleLibraryItem(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s *Server) handleShelves(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case "GET":
+		writeJSON(w, 200, map[string]any{"ok": true, "shelves": s.Store.ListShelves()})
+	case "POST", "PUT":
+		var body db.Shelf
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]any{"error": "invalid json"})
+			return
+		}
+		saved, err := s.Store.SaveShelf(body)
+		if err != nil {
+			writeJSON(w, 400, map[string]any{"error": err.Error()})
+			return
+		}
+		s.Store.LogActivity("system", "Shelf Saved: "+saved.Name, fmt.Sprintf("Root %s · Profile %s", saved.RootPath, saved.QualityProfile))
+		writeJSON(w, 200, map[string]any{"ok": true, "shelf": saved})
+	default:
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+	}
+}
+
+func (s *Server) handleShelfItem(w http.ResponseWriter, r *http.Request) {
+	slug := strings.TrimPrefix(r.URL.Path, "/api/shelves/")
+	if r.Method == "DELETE" && slug != "" {
+		_ = s.Store.DeleteShelf(slug)
+		writeJSON(w, 200, map[string]any{"ok": true})
+		return
+	}
+	writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+}
+
+func (s *Server) handleShelfMatch(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		MediaType        string   `json:"mediaType"`
+		OriginCountries  []string `json:"originCountries"`
+		OriginalLanguage string   `json:"originalLanguage"`
+		Genres           []string `json:"genres"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	matched := s.Store.MatchShelf(body.MediaType, body.OriginCountries, body.OriginalLanguage, body.Genres)
+	writeJSON(w, 200, map[string]any{"ok": true, "shelf": matched})
+}
+
 func (s *Server) handleProfiles(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, 200, map[string]any{"ok": true, "profiles": s.Store.ListQualityProfiles()})
+	switch r.Method {
+	case "GET":
+		writeJSON(w, 200, map[string]any{"ok": true, "profiles": s.Store.ListQualityProfiles()})
+	case "POST", "PUT":
+		var body parser.ProfileWeights
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]any{"error": "invalid json"})
+			return
+		}
+		saved, err := s.Store.SaveQualityProfile(body)
+		if err != nil {
+			writeJSON(w, 400, map[string]any{"error": err.Error()})
+			return
+		}
+		s.Store.LogActivity("system", "Quality Profile Saved: "+saved.Name, fmt.Sprintf("Max %.0f GB movie · Min score %d", saved.MaxSizeGB, saved.MinScore))
+		writeJSON(w, 200, map[string]any{"ok": true, "profile": saved})
+	default:
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+	}
+}
+
+func (s *Server) handleProfileItem(w http.ResponseWriter, r *http.Request) {
+	slug := strings.TrimPrefix(r.URL.Path, "/api/profiles/")
+	if r.Method == "DELETE" && slug != "" {
+		_ = s.Store.DeleteQualityProfile(slug)
+		writeJSON(w, 200, map[string]any{"ok": true})
+		return
+	}
+	writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+}
+
+func (s *Server) handleRules(w http.ResponseWriter, r *http.Request) {
+	scope := strings.TrimSpace(r.URL.Query().Get("scope"))
+	if scope == "" {
+		scope = "global"
+	}
+	switch r.Method {
+	case "GET":
+		writeJSON(w, 200, map[string]any{"ok": true, "rules": s.Store.GetReleaseRules(scope)})
+	case "PUT", "POST":
+		var body parser.ReleaseRules
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]any{"error": "invalid json"})
+			return
+		}
+		if body.Scope == "" {
+			body.Scope = scope
+		}
+		saved, err := s.Store.SaveReleaseRules(body)
+		if err != nil {
+			writeJSON(w, 500, map[string]any{"error": err.Error()})
+			return
+		}
+		s.Store.LogActivity("system", "Release Rules Updated", fmt.Sprintf("Min %d seeders · %d blocked · %d preferred groups", saved.MinSeeders, len(saved.BlockedKeywords), len(saved.PreferredGroups)))
+		writeJSON(w, 200, map[string]any{"ok": true, "rules": saved})
+	default:
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+	}
+}
+
+func (s *Server) handleNaming(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case "GET":
+		writeJSON(w, 200, map[string]any{"ok": true, "naming": s.Store.GetNamingSettings()})
+	case "PUT", "POST":
+		var body db.NamingSettings
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, 400, map[string]any{"error": "invalid json"})
+			return
+		}
+		saved, err := s.Store.SaveNamingSettings(body)
+		if err != nil {
+			writeJSON(w, 500, map[string]any{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "naming": saved})
+	default:
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+	}
+}
+
+func (s *Server) handleDetect(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+		return
+	}
+	if s.Cfg.DisableAutoDetect {
+		writeJSON(w, 200, map[string]any{
+			"ok":       false,
+			"disabled": true,
+			"message":  "Local service auto-detection is disabled on this public demo instance (FLICKARR_DISABLE_AUTODETECT=true). On self-hosted installs, this scans localhost, Docker bridge, and LAN UDP for Jellyfin, Plex, Emby, qBittorrent, SABnzbd, Prowlarr, Jackett, Radarr, and Sonarr.",
+			"services": []any{},
+		})
+		return
+	}
+	started := time.Now()
+	found := detect.Scan()
+	writeJSON(w, 200, map[string]any{
+		"ok":       true,
+		"tookMs":   time.Since(started).Milliseconds(),
+		"services": found,
+	})
+}
+
+func (s *Server) handleMigrateArr(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+		return
+	}
+	var body migrate.Request
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, 400, map[string]any{"error": "invalid json"})
+		return
+	}
+	sum, err := migrate.RunArrMigration(s.Store, body)
+	if err != nil {
+		writeJSON(w, 400, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	if !body.DryRun {
+		s.Store.LogActivity("system", fmt.Sprintf("Migrated from %s", strings.Title(sum.Kind)), fmt.Sprintf("Imported %d titles (%d available, %d wanted) & %d root folders", sum.Imported, sum.AvailableCount, sum.WantedCount, sum.RootsImported))
+		s.Bus.Publish("library_updated", "Migrated "+sum.Kind, sum)
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "summary": sum})
 }
 
 func (s *Server) handleParseTest(w http.ResponseWriter, r *http.Request) {
@@ -268,13 +542,16 @@ func (s *Server) handleParseTest(w http.ResponseWriter, r *http.Request) {
 		Release string  `json:"release"`
 		Profile string  `json:"profile"`
 		SizeGB  float64 `json:"sizeGb"`
+		Seeders int     `json:"seeders"`
 	}
+	body.Seeders = -1
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeJSON(w, 400, map[string]any{"error": "invalid json"})
 		return
 	}
 	prof := s.Store.GetQualityProfile(body.Profile)
-	scored := parser.Score(body.Release, int64(body.SizeGB*1024*1024*1024), prof)
+	rules := s.Store.GetReleaseRules("global")
+	scored := parser.ScoreWithRules(body.Release, int64(body.SizeGB*1024*1024*1024), body.Seeders, prof, rules)
 	writeJSON(w, 200, map[string]any{"ok": true, "result": scored})
 }
 
@@ -288,7 +565,8 @@ func (s *Server) handleReleaseSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	idxs := s.Store.ListIndexers()
 	prof := s.Store.GetQualityProfile(profSlug)
-	results := indexer.SearchAll(idxs, q, mt, prof)
+	rules := s.Store.GetReleaseRules("global")
+	results := indexer.SearchAll(idxs, q, mt, prof, rules)
 	writeJSON(w, 200, map[string]any{
 		"ok":           true,
 		"indexerCount": len(idxs),
@@ -306,6 +584,7 @@ func (s *Server) handleReleaseGrab(w http.ResponseWriter, r *http.Request) {
 		Title       string `json:"title"`
 		DownloadURL string `json:"downloadUrl"`
 		ClientID    int64  `json:"clientId"`
+		Category    string `json:"category"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.DownloadURL == "" {
 		writeJSON(w, 400, map[string]any{"error": "downloadUrl required"})
@@ -318,12 +597,16 @@ func (s *Server) handleReleaseGrab(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if body.ClientID == 0 || clients[i].ID == body.ClientID {
-			chosen = &clients[i]
+			cp := clients[i]
+			if strings.TrimSpace(body.Category) != "" {
+				cp.Category = strings.TrimSpace(body.Category)
+			}
+			chosen = &cp
 			break
 		}
 	}
 	if chosen == nil {
-		writeJSON(w, 400, map[string]any{"error": "No enabled download client configured. Add qBittorrent or SABnzbd in Settings."})
+		writeJSON(w, 400, map[string]any{"error": "No enabled download client configured. Add qBittorrent or SABnzbd in Settings -> Integrations."})
 		return
 	}
 	if err := downloader.Grab(*chosen, body.DownloadURL); err != nil {
@@ -404,6 +687,7 @@ func (s *Server) handleRequestAction(w http.ResponseWriter, r *http.Request) {
 					Year:           req.Year,
 					PosterURL:      req.PosterURL,
 					QualityProfile: req.QualityProfile,
+					ShelfSlug:      req.ShelfSlug,
 					Status:         "wanted",
 					Monitored:      true,
 				})
@@ -473,7 +757,7 @@ func (s *Server) handleListAction(w http.ResponseWriter, r *http.Request) {
 		}
 		added := 0
 		for i, it := range items {
-			if i >= 20 { // cap 20 per manual sync to keep initial sync crisp
+			if i >= 25 {
 				break
 			}
 			_, err := s.Store.UpsertLibraryItem(db.LibraryItem{
@@ -486,6 +770,8 @@ func (s *Server) handleListAction(w http.ResponseWriter, r *http.Request) {
 				Overview:       it.Overview,
 				Rating:         it.Rating,
 				ReleaseDate:    it.ReleaseDate,
+				OriginCountry:  strings.Join(it.OriginCountries, ","),
+				Genres:         strings.Join(it.Genres, ","),
 				QualityProfile: target.QualityProfile,
 				Status:         "wanted",
 				Monitored:      target.AutoMonitor,
@@ -535,11 +821,12 @@ func (s *Server) handleIndexerItem(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" && len(parts) > 1 && parts[1] == "test" {
 		for _, idx := range s.Store.ListIndexers() {
 			if idx.ID == id {
+				t0 := time.Now()
 				if err := indexer.TestIndexer(idx); err != nil {
-					writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
+					writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error(), "latencyMs": time.Since(t0).Milliseconds()})
 					return
 				}
-				writeJSON(w, 200, map[string]any{"ok": true})
+				writeJSON(w, 200, map[string]any{"ok": true, "latencyMs": time.Since(t0).Milliseconds()})
 				return
 			}
 		}
@@ -579,11 +866,12 @@ func (s *Server) handleClientItem(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" && len(parts) > 1 && parts[1] == "test" {
 		for _, c := range s.Store.ListDownloadClients() {
 			if c.ID == id {
+				t0 := time.Now()
 				if err := downloader.TestClient(c); err != nil {
-					writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
+					writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error(), "latencyMs": time.Since(t0).Milliseconds()})
 					return
 				}
-				writeJSON(w, 200, map[string]any{"ok": true})
+				writeJSON(w, 200, map[string]any{"ok": true, "latencyMs": time.Since(t0).Milliseconds()})
 				return
 			}
 		}
@@ -644,13 +932,27 @@ func (s *Server) handleServers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleServerItem(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.ParseInt(strings.TrimPrefix(r.URL.Path, "/api/servers/"), 10, 64)
+	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/servers/"), "/")
+	id, _ := strconv.ParseInt(parts[0], 10, 64)
 	if r.Method == "DELETE" && id > 0 {
 		_ = s.Store.DeleteMediaServer(id)
 		writeJSON(w, 200, map[string]any{"ok": true})
 		return
 	}
-	writeJSON(w, 405, map[string]any{"error": "method not allowed"})
+	if r.Method == "POST" && len(parts) > 1 && parts[1] == "test" {
+		for _, srv := range s.Store.ListMediaServers() {
+			if srv.ID == id {
+				t0 := time.Now()
+				if err := scanner.TestMediaServer(srv); err != nil {
+					writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error(), "latencyMs": time.Since(t0).Milliseconds()})
+					return
+				}
+				writeJSON(w, 200, map[string]any{"ok": true, "latencyMs": time.Since(t0).Milliseconds()})
+				return
+			}
+		}
+	}
+	writeJSON(w, 404, map[string]any{"error": "not found"})
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {
