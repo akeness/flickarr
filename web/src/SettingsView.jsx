@@ -81,7 +81,7 @@ const SUBTABS = [
 
 export default function SettingsView({
   subtab, setSubtab, dash, profiles, shelves, indexers, clients, roots, servers,
-  reloadAll, flash, setBusy,
+  reloadAll, flash, setBusy, askConfirm,
 }) {
   const activeSub = SUBTABS.some((s) => s.id === subtab) ? subtab : 'profiles';
 
@@ -195,6 +195,18 @@ export default function SettingsView({
   }
 
   async function runBatchCleanLibrary() {
+    if (askConfirm) {
+      const ok = await askConfirm({
+        tone: 'accent',
+        title: 'Clean All Existing Library Subtitles?',
+        message: 'Scan all configured Root Folders and scrub promo ads, URLs, and release credits from existing .srt sidecars.',
+        detail: subCfg?.pruneExtraLangs
+          ? 'Note: "Prune Extra Languages" is ON — unwanted language .srt sidecars will also be removed.'
+          : 'Safe: Video files are never modified; only .srt text cues are cleaned and normalized to UTF-8.',
+        confirmText: 'Scan & Clean .srt Files',
+      });
+      if (!ok) return;
+    }
     setSubBusy(true);
     setBusy?.('Scanning & cleaning library .srt files...');
     try {
@@ -224,6 +236,19 @@ export default function SettingsView({
   }, [activeSub]);
 
   async function applyVersionChange(payload, label) {
+    if (askConfirm) {
+      const isRollback = payload.action === 'rollback';
+      const ok = await askConfirm({
+        tone: isRollback ? 'warn' : 'accent',
+        title: isRollback ? 'Rollback FlickArr Binary?' : `${label}?`,
+        message: isRollback
+          ? `Restore the previous binary${updStatus?.rollbackVersion ? ` (v${updStatus.rollbackVersion})` : ''} and restart FlickArr automatically.`
+          : `Download SHA-256 verified ${payload.version || 'latest'} from GitHub Releases, atomically swap the binary, and restart.`,
+        detail: 'Safe: An automatic SQLite VACUUM INTO snapshot is saved before swapping.',
+        confirmText: isRollback ? 'Rollback & Restart' : 'Install & Restart',
+      });
+      if (!ok) return;
+    }
     setUpdBusy(true);
     try {
       const d = await apiFetch('/api/system/update', { method: 'POST', body: JSON.stringify(payload) });
@@ -1313,12 +1338,20 @@ export default function SettingsView({
                     <div className="list-sub">Removes all tracked movies &amp; TV from FlickArr DB. Disk files, settings, profiles, and shelves stay untouched.</div>
                   </div>
                   <button className="btn bad xs" type="button" onClick={async () => {
-                    if (!window.confirm('Clear all tracked Movies & TV from FlickArr database? (Disk files and Settings are NOT touched.)')) return;
+                    const ok = askConfirm ? await askConfirm({
+                      tone: 'danger',
+                      title: 'Clear FlickArr Library Database?',
+                      message: 'Remove all tracked Movies & TV entries from FlickArr so you can start fresh or re-import cleanly.',
+                      detail: 'Safe: Your video files on disk, Settings, Quality Profiles, and Shelves are NOT touched.',
+                      confirmText: 'Clear Library DB',
+                    }) : true;
+                    if (!ok) return;
                     setBusy?.('Clearing library database...');
-                    const d = await apiFetch('/api/library/clear', { method: 'POST', body: JSON.stringify({ shelf: 'all' }) });
-                    setBusy?.('');
-                    flash(`Cleared ${d.removed} tracked items from library DB`);
-                    reloadAll();
+                    try {
+                      const d = await apiFetch('/api/library/clear', { method: 'POST', body: JSON.stringify({ shelf: 'all' }) });
+                      flash(`Cleared ${d.removed} tracked items from library DB`);
+                      reloadAll();
+                    } finally { setBusy?.(''); }
                   }}><Trash2 size={12} /> Clear Library</button>
                 </li>
               </ul>

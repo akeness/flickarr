@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>FlickArr — Unified Movies &amp; TV Automation Engine</title>
-  <meta name="description" content="Open-source, single-container Movies &amp; TV automation, explainable quality scoring, and request portal in Go + SQLite + React. Sister project to FlickLedger.">
+  <title>FlickArr — Unified Movies, TV, Anime, Subtitles &amp; Requests Engine</title>
+  <meta name="description" content="Open-source 4-in-1 replacement for Radarr, Sonarr, Overseerr &amp; Bazarr in a single ~11 MB Go binary (~3 MB RAM) with Shelves, Direct Play presets, Subtitle Cleaner, and 26 FlickLedger lists.">
   <link rel="canonical" href="https://flickarr.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FlickArr">
-  <meta property="og:title" content="FlickArr — Unified Movies &amp; TV Automation Engine">
-  <meta property="og:description" content="One 28.2 MB static Go container (~6.5 MB RAM) uniting Movies, TV, Request Portal, Explainable Quality Profiles, and native FlickLedger discovery.">
+  <meta property="og:title" content="FlickArr — Unified Movies, TV, Anime, Subtitles &amp; Requests Engine">
+  <meta property="og:description" content="One ~28 MB Docker container (or ~11 MB static Go binary, ~3 MB idle RAM) uniting Movies, TV, Anime Shelves, Built-In Subtitles &amp; Ad Cleaner, Requests, and 26 global FlickLedger lists.">
   <meta property="og:url" content="https://flickarr.com/">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>(()=>{try{const t=localStorage.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch{}})()</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FlickArr","applicationCategory":"MultimediaApplication","operatingSystem":"Linux, Docker, macOS, Windows","softwareVersion":"0.3.0","license":"https://opensource.org/licenses/MIT","url":"https://flickarr.com/","codeRepository":"https://github.com/akeness/flickarr","description":"Open-source, single-container Movies, TV, Anime & Subtitles automation, shelf routing, explainable quality scoring, and request portal in Go + SQLite + React.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","@id":"https://markgagalac.com/#person","name":"Mark Gagalac","url":"https://markgagalac.com/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FlickArr","applicationCategory":"MultimediaApplication","operatingSystem":"Linux, Docker, macOS, Windows","softwareVersion":"0.3.2","license":"https://opensource.org/licenses/MIT","url":"https://flickarr.com/","codeRepository":"https://github.com/akeness/flickarr","description":"Open-source, single-binary Movies, TV, Anime & Subtitles automation engine (Radarr + Sonarr + Overseerr + Bazarr replacement) with priority Shelves, Direct Play presets, ad-scrubbing subtitle hunter, 1-click migration, and in-app updates.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","@id":"https://markgagalac.com/#person","name":"Mark Gagalac","url":"https://markgagalac.com/"}}</script>
   <style>
     :root{--bg:#f4f3ef;--bg2:#ebe9e3;--fg:#111214;--mut:#5c5f66;--line:#d9d6ce;--card:#fbfaf8;--acc:#1d4fd8;--acc2:#e6ecfb;--ok:#0a7d3e;--okb:#e7f6ee;--bad:#c42b1c;--badb:#fdecea;--warn:#9a6700;--warnb:#fff6dc;--grid:rgba(17,18,20,.05);--dot:transparent;--r:4px;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;color-scheme:light}
     [data-theme=dark]{--bg:#0b0c0e;--bg2:#141619;--fg:#ecedef;--mut:#8f949c;--line:#24272c;--card:#101215;--acc:#8fb0ff;--acc2:#141d33;--ok:#3ecf7a;--okb:#0e2a1a;--bad:#ff6b5e;--badb:#331513;--warn:#f0c04a;--warnb:#2e260f;--grid:rgba(255,255,255,.035);--dot:rgba(255,255,255,.07);color-scheme:dark}
@@ -198,10 +198,10 @@
       <a class="logo" href="/" aria-label="FlickArr home">
         <span class="bm-w">Flick<b>Arr</b><i class="bm-dot" aria-hidden="true"></i></span>
       </a>
-      <span class="tl">v0.3 · open-source · Go + SQLite</span>
+      <span class="tl">v0.3.2 · open-source · Go + SQLite</span>
       <nav aria-label="Primary">
         <a href="/docs/"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Docs</a>
-        <a href="#architecture" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Architecture</a>
+        <a href="#architecture" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Capabilities</a>
         <a href="#parser" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>Parser Lab</a>
         <a href="#quickstart" class="h"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Deploy</a>
         <a href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Live Demo</a>
@@ -209,16 +209,18 @@
           <summary aria-label="Menu"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Menu</summary>
           <div class="mnp">
             <div>
-              <b>FlickArr</b>
+              <b>FlickArr v0.3.2</b>
+              <a href="/docs/"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Operator Docs</a>
               <a href="#architecture"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Core Capabilities</a>
               <a href="#pipeline"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Automation Pipeline</a>
               <a href="#parser"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Release Parser Lab</a>
-              <a href="#quickstart"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Docker Quick Start</a>
+              <a href="#quickstart"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Docker &amp; Native Deploy</a>
               <a href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Live Demo App</a>
             </div>
             <div>
               <b>Open Source &amp; Suite</b>
               <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>GitHub Repository</a>
+              <a href="https://github.com/akeness/flickarr/releases" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Static Releases (v0.3.2)</a>
               <a href="https://github.com/akeness/flickarr/pkgs/container/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>GHCR Docker Image</a>
               <a href="https://flickledger.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20M2 8h5M2 16h5M17 8h5M17 16h5"/></svg>FlickLedger Catalog</a>
               <a href="https://markgagalac.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>Mark Gagalac</a>
@@ -237,63 +239,63 @@
     <div class="w">
       <div class="top">
         <div class="hero">
-          <p class="kick"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>FlickArr / Go 1.24 · SQLite WAL · MIT Open Source</p>
-          <h1>One binary for movies, TV, requests &amp; quality scoring.</h1>
-          <p class="lead">FlickArr collapses the sprawling Radarr, Sonarr, and Overseerr stack into a single 28.2 MB container using ~6.5 MB RAM — with explainable TRaSH-inspired presets and native discovery from <a href="https://flickledger.com/">FlickLedger</a>.</p>
+          <p class="kick"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>FlickArr v0.3.2 / Go 1.24 · SQLite WAL · MIT Open Source</p>
+          <h1>One binary for movies, TV, anime, subtitles &amp; requests.</h1>
+          <p class="lead">FlickArr collapses the sprawling <strong>Radarr + Sonarr + Overseerr + Bazarr</strong> stack into a single ~28 MB Docker container (or 11 MB static binary) using ~3 MB idle RAM — with Shelves, Direct Play presets, built-in ad-free subtitles, and 26 global lists from <a href="https://flickledger.com/">FlickLedger</a>.</p>
           <div class="cta">
             <a class="btn" href="https://demo.flickarr.com/" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Open Live Demo</a>
             <a class="btn o" href="/docs/"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>Read Docs</a>
             <a class="btn o" href="#quickstart"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Deploy</a>
             <a class="btn o" href="https://github.com/akeness/flickarr" target="_blank" rel="noopener"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>GitHub</a>
           </div>
-          <p class="prom"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Zero external database. Zero hardcoded trackers. Plug in your own Torznab/Prowlarr indexers, qBittorrent/SABnzbd, and Jellyfin/Plex/Emby.</span></p>
+          <p class="prom"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Zero external database. Zero hardcoded trackers. 1-click read-only migration from Radarr &amp; Sonarr, plus auto-detection of local Jellyfin, Plex, qBittorrent, SABnzbd &amp; Prowlarr.</span></p>
         </div>
 
         <aside class="card exh" aria-label="FlickArr build specification">
           <div class="exh-h">
-            <span>EXHIBIT 01 · ENGINE SPEC · v0.3</span>
-            <span class="live">GHCR PUBLISHED</span>
+            <span>EXHIBIT 01 · ENGINE SPEC · v0.3.2</span>
+            <span class="live">GHCR + STATIC RELEASES</span>
           </div>
           <dl class="kv">
-            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>Image</dt>
-            <dd><code>ghcr.io/akeness/flickarr:latest</code> (28.2 MB · amd64 + arm64)</dd>
+            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>Artifacts</dt>
+            <dd><code>ghcr.io/akeness/flickarr:latest</code> (~28 MB) &amp; 11 MB static Linux binaries (amd64 + arm64)</dd>
             <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Runtime</dt>
-            <dd>Go 1.24 static binary · ~6.5 MiB live RAM · SSE real-time UI</dd>
+            <dd>Go 1.24 + embedded React 19 UI · ~3 MiB idle RAM · SSE live progress</dd>
             <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>Storage</dt>
-            <dd>Pure-Go SQLite (WAL) · atomic hardlink-first disk organizer</dd>
+            <dd>Pure-Go SQLite (WAL) · atomic hardlink organizer · online <code>VACUUM INTO</code> snapshots</dd>
             <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg>Catalog</dt>
-            <dd>Native <a href="https://flickledger.com/">FlickLedger</a> Open Lists &amp; Search (zero API keys needed)</dd>
-            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Clients</dt>
-            <dd>Torznab / Prowlarr · qBittorrent · SABnzbd · Jellyfin · Plex · Emby</dd>
+            <dd>26 live <a href="https://flickledger.com/">FlickLedger</a> Open Lists + 250ms Live Search (zero API keys)</dd>
+            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Bridges</dt>
+            <dd>Torznab / Prowlarr · qBittorrent · SABnzbd · Jellyfin · Plex · Emby · OpenSubtitles · SubDL</dd>
             <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>License</dt>
             <dd>MIT · Community Edition by <a href="https://markgagalac.com/">Mark Gagalac</a></dd>
           </dl>
           <div class="qf">
             <a href="https://demo.flickarr.com/" target="_blank" rel="noopener">Live Demo ↗</a>
-            <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub ↗</a>
-            <a href="https://github.com/akeness/flickarr/pkgs/container/flickarr" target="_blank" rel="noopener">GHCR ↗</a>
+            <a href="/docs/">Operator Docs ↗</a>
+            <a href="https://github.com/akeness/flickarr/releases" target="_blank" rel="noopener">v0.3.2 Releases ↗</a>
             <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger ↗</a>
           </div>
         </aside>
       </div>
 
       <section>
-        <h2>Three ways FlickArr replaces the multi-container sprawl</h2>
+        <h2>Four legacy containers collapsed into one engine</h2>
         <div class="doors">
-          <a href="#architecture">
+          <a href="/docs/#shelves">
             <span class="dnum">01</span>
-            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20M2 8h5M2 16h5M17 8h5M17 16h5"/></svg><b>Unified Movies, TV &amp; Anime</b></div>
-            <p>One search bar, one SQLite database, one monitored library, and one atomic hardlink organizer — no more juggling duplicate configs between Radarr and Sonarr.</p>
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20M2 8h5M2 16h5M17 8h5M17 16h5"/></svg><b>Unified Library &amp; Smart Shelves</b></div>
+            <p>Auto-route Anime, Pixar/Animated Films, Korean Cinema, K-Drama, 4K, and Movies/TV to separate root folders &amp; profiles — plus 1-click read-only Radarr &amp; Sonarr migration.</p>
           </a>
           <a href="#parser">
             <span class="dnum">02</span>
-            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><b>Explainable Quality Scoring</b></div>
-            <p>Ships with Balanced 1080p, Compact HEVC/AV1, 4K HDR/DV, 4K Remux, and Anime Dual-Audio presets that explain every point awarded or rejected.</p>
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><b>Direct Play &amp; Size Guardrails</b></div>
+            <p>6 editable profiles — including Jellyfin Direct Play 1080p (H.264) — with Min/Max GB/MB size caps, minimum seeders, and point-by-point scoring explanations.</p>
           </a>
-          <a href="https://demo.flickarr.com/" target="_blank" rel="noopener">
+          <a href="/docs/#subtitles">
             <span class="dnum">03</span>
-            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><b>Built-In Requests + FlickLedger</b></div>
-            <p>Accept community requests, approve straight into monitored downloads, and subscribe to 26 global FlickLedger lists — IMDb Top 150, Blockbusters, Anime, K-Drama, and custom watchlists.</p>
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 12h4M14 12h4M6 16h8"/></svg><b>Subtitles, Requests &amp; 26 Lists</b></div>
+            <p>Hash-first OpenSubtitles/SubDL hunting with built-in ad/credit/HI scrubbing, a family media requests portal, and 26 global FlickLedger lists with zero API keys.</p>
           </a>
         </div>
       </section>
@@ -301,35 +303,50 @@
       <section id="architecture">
         <h2>Core capabilities &amp; architecture</h2>
         <div class="tools">
-          <a class="item" href="https://demo.flickarr.com/" target="_blank" rel="noopener">
-            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><b>Unified Media Library</b></div>
-            <p>Tracks films, TV series, seasons, episodes, and anime in a single zero-CGO SQLite WAL database with zero cross-container drift.</p>
-            <div class="tags"><span class="tag">Movies</span><span class="tag">TV Series</span><span class="tag">SQLite WAL</span></div>
+          <a class="item" href="/docs/#shelves">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><b>Unified Library &amp; Shelves</b></div>
+            <p>Priority-ordered Shelves separate Anime, Pixar/Animated Films, Korean Cinema, K-Drama, 4K, and Movies/TV cleanly — with safe DB-only Clear Shelf / Start Fresh tools.</p>
+            <div class="tags"><span class="tag acc">Shelves</span><span class="tag">Anime / Pixar</span><span class="tag">SQLite WAL</span></div>
+          </a>
+          <a class="item" href="/docs/#subtitles">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 12h4M14 12h4M6 16h8"/></svg><b>Built-In Subtitles &amp; Cleaner</b></div>
+            <p>Replaces Bazarr: 64-bit moviehash hunting on OpenSubtitles &amp; SubDL, 16 languages + Forced toggle, automatic promo/URL/credit/HI scrubbing, and batch library .srt cleaning.</p>
+            <div class="tags"><span class="tag ok">Bazarr-Free</span><span class="tag">Moviehash</span><span class="tag">Ad Scrubber</span></div>
           </a>
           <a class="item" href="#parser">
-            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><b>Transparent Quality Engine</b></div>
-            <p>Parses resolution, source, AV1/HEVC/H264 codec, Dolby Vision, HDR10+, Atmos/TrueHD, Dual-Audio, and CAM rejects with itemized reasons.</p>
-            <div class="tags"><span class="tag acc">5 Presets</span><span class="tag">AV1 / HEVC</span><span class="tag">DV / Atmos</span></div>
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><b>Direct Play &amp; Size Caps</b></div>
+            <p>6 editable SQLite profiles including Direct Play 1080p (H.264) for ~99% zero-transcode Jellyfin/Plex playback, plus Min/Max Movie GB, Episode MB &amp; Season Pack caps.</p>
+            <div class="tags"><span class="tag acc">6 Presets</span><span class="tag">Direct Play</span><span class="tag">GB/MB Limits</span></div>
           </a>
-          <a class="item" href="https://flickledger.com/" target="_blank" rel="noopener">
-            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg><b>Native FlickLedger Discovery</b></div>
-            <p>Browse 26 live global lists (IMDb Top 150, Blockbusters, Now Playing, Upcoming, Anime, World Cinema) plus faceted Country/Genre/Rating filters with zero API key setup.</p>
-            <div class="tags"><span class="tag">FlickLedger API</span><span class="tag">TMDB Optional</span><span class="tag">Smart Lists</span></div>
+          <a class="item" href="/docs/#migrate">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><b>1-Click Radarr &amp; Sonarr Migrate</b></div>
+            <p>Read-only dry-run preview &amp; full library + root folder import from Radarr v3 and Sonarr v3, auto-routing Sonarr anime straight to your Anime shelf.</p>
+            <div class="tags"><span class="tag ok">Non-Destructive</span><span class="tag">Radarr v3</span><span class="tag">Sonarr v3</span></div>
           </a>
-          <a class="item" href="#quickstart">
-            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><b>Torznab &amp; Prowlarr Indexers</b></div>
-            <p>Connect Prowlarr, Jackett, or any standard Torznab / Newznab feed. FlickArr scores every candidate live before handing off grabs.</p>
-            <div class="tags"><span class="tag">Torznab</span><span class="tag">Prowlarr</span><span class="tag">Auto-Score</span></div>
+          <a class="item" href="/docs/#discover">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg><b>26 Global Lists &amp; Live Search</b></div>
+            <p>Browse IMDb Top 150, Blockbusters, Now Playing, Anime, and World Cinema via FlickLedger, plus 250ms live <code>Ctrl+K</code> search (<code>korean thriller 2020+ 7.5+</code>, <code>tt6751668</code>).</p>
+            <div class="tags"><span class="tag acc">26 Lists</span><span class="tag">250ms Search</span><span class="tag">Zero API Keys</span></div>
           </a>
-          <a class="item" href="#quickstart">
-            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><b>qBittorrent &amp; SABnzbd Bridge</b></div>
-            <p>Push grabs directly to your download clients, monitor live transfer progress, and keep seeding intact with hardlink-first imports.</p>
-            <div class="tags"><span class="tag">qBittorrent</span><span class="tag">SABnzbd</span><span class="tag">Hardlinks</span></div>
+          <a class="item" href="/docs/#integrations">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><b>Auto-Detect Local Services</b></div>
+            <p>1-click parallel scan of localhost, Docker host/DNS, and LAN UDP discovers Jellyfin, Emby, Plex, qBittorrent, SABnzbd, Prowlarr, Jackett, Radarr &amp; Sonarr with live latency checks.</p>
+            <div class="tags"><span class="tag">Auto-Detect</span><span class="tag">qBit / SAB</span><span class="tag">Jellyfin / Plex</span></div>
           </a>
-          <a class="item" href="#pipeline">
-            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg><b>Real-Time SSE &amp; Server Refresh</b></div>
-            <p>Sub-second Server-Sent Events keep every browser tab synced while automatic webhooks refresh Jellyfin, Plex, and Emby libraries.</p>
-            <div class="tags"><span class="tag acc">SSE Push</span><span class="tag">Jellyfin</span><span class="tag">Plex / Emby</span></div>
+          <a class="item" href="/docs/#rules">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><b>Global Release Rules</b></div>
+            <p>Enforce minimum seeders, instant blocked terms (<code>CAM</code>, <code>KORSUB</code>, <code>HC</code>), required keywords, preferred group bonuses, and grab delay timers across Torznab/Prowlarr feeds.</p>
+            <div class="tags"><span class="tag">Min Seeders</span><span class="tag">Torznab</span><span class="tag">Group Bonus</span></div>
+          </a>
+          <a class="item" href="/docs/#updates">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><b>In-App Updates &amp; Rollback</b></div>
+            <p>Native Linux installs support SHA-256 verified 1-click GitHub Release switching, instant <code>flickarr.prev</code> rollback, and automatic online SQLite <code>VACUUM INTO</code> snapshots.</p>
+            <div class="tags"><span class="tag ok">SHA-256</span><span class="tag">Rollback</span><span class="tag">DB Backups</span></div>
+          </a>
+          <a class="item" href="/docs/#requests">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg><b>Requests &amp; Real-Time Progress</b></div>
+            <p>Built-in family request inbox approves straight into matching Shelves, with Server-Sent Events, top-edge progress bars, and clean autofill-free operator inputs.</p>
+            <div class="tags"><span class="tag acc">Requests</span><span class="tag">SSE Push</span><span class="tag">Live Progress</span></div>
           </a>
         </div>
       </section>
@@ -338,29 +355,29 @@
         <h2>End-to-end automation pipeline</h2>
         <div class="card exh">
           <div class="exh-h">
-            <span>SPECIMEN · REQUEST TO PLAYBACK FLOW</span>
+            <span>SPECIMEN · REQUEST TO CLEAN PLAYBACK FLOW</span>
             <span class="live">SINGLE PROCESS · ZERO QUEUE BROKER</span>
           </div>
           <div class="flow">
             <div class="step">
               <div class="sk"><span>01 · DISCOVER</span><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
-              <b>Catalog &amp; Requests</b>
-              <span>Browse FlickLedger Open Lists, accept family requests, or sync public watchlists into your monitored store.</span>
+              <b>Lists, Shelves &amp; Requests</b>
+              <span>Browse 26 FlickLedger lists, accept requests, or migrate from Radarr/Sonarr — auto-routed to the right Shelf.</span>
             </div>
             <div class="step hi">
               <div class="sk"><span>02 · SCORE</span><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
-              <b>Explainable Ranking</b>
-              <span>Query Torznab / Prowlarr feeds and score every candidate against your profile with full rule transparency.</span>
+              <b>Score &amp; Size Guardrails</b>
+              <span>Query Torznab/Prowlarr feeds, enforce GB/MB caps &amp; min seeders, and score every release transparently.</span>
             </div>
             <div class="step">
               <div class="sk"><span>03 · TRANSFER</span><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
               <b>Live Client Tracking</b>
-              <span>Send top-ranked grabs to qBittorrent or SABnzbd and stream transfer status live over SSE.</span>
+              <span>Push grabs tagged with the Shelf category to qBittorrent or SABnzbd and stream transfer progress live over SSE.</span>
             </div>
             <div class="step ok">
-              <div class="sk"><span>04 · ORGANIZE</span><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-              <b>Hardlink &amp; Refresh</b>
-              <span>Atomically hardlink into clean root folders and trigger Jellyfin, Plex, or Emby library scans.</span>
+              <div class="sk"><span>04 · PLAYBACK</span><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+              <b>Hardlink, Clean Subs &amp; Scan</b>
+              <span>Atomically hardlink into clean folders, fetch &amp; ad-scrub <code>.srt</code> sidecars, and refresh Jellyfin, Plex, or Emby.</span>
             </div>
           </div>
         </div>
@@ -368,11 +385,12 @@
 
       <section id="parser">
         <h2>Interactive release parser &amp; quality scorer</h2>
-        <p class="lead">Test FlickArr’s exact rule engine right here. Paste any scene or P2P release name and switch profiles to inspect the score breakdown.</p>
+        <p class="lead">Test FlickArr’s exact rule engine right here. Paste any scene or P2P release name and switch across all 6 built-in profiles to inspect the score breakdown.</p>
         <div class="card">
           <div class="lab-row">
             <input class="lab-in" id="labInput" aria-label="Release filename" value="Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.Atmos.HEVC-FraMeSToR.mkv">
             <select class="lab-sel" id="labProfile" aria-label="Quality profile">
+              <option value="direct-play">Direct Play 1080p (H.264)</option>
               <option value="balanced">Balanced 1080p</option>
               <option value="compact">Compact HEVC / AV1</option>
               <option value="4k-dv">4K HDR / Dolby Vision</option>
@@ -381,6 +399,7 @@
             </select>
           </div>
           <div class="chips">
+            <button class="chip" type="button" data-sample="The.Substance.2024.1080p.WEB-DL.DDP5.1.H.264-FLUX.mkv" data-prof="direct-play"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Direct Play H.264</button>
             <button class="chip" type="button" data-sample="Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.Atmos.HEVC-FraMeSToR.mkv" data-prof="4k-remux"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>4K DV Remux</button>
             <button class="chip" type="button" data-sample="Severance.S02E04.1080p.ATVP.WEB-DL.DDP5.1.AV1-NTb.mkv" data-prof="compact"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>TV Episode AV1</button>
             <button class="chip" type="button" data-sample="Frieren.S01.1080p.BluRay.Dual-Audio.HEVC-EMBER" data-prof="anime"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>Anime Season Pack</button>
@@ -391,49 +410,49 @@
       </section>
 
       <section id="compare">
-        <h2>Single binary vs. legacy five-container stack</h2>
+        <h2>Single binary vs. legacy four-container stack</h2>
         <div class="solo-grid">
           <div class="solo-box hi">
-            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>FlickArr · Single Container</div>
-            <p>One 28.2 MB Go binary with embedded React 19 UI and pure-Go SQLite WAL. Starts in under a second at ~6.5 MB RAM.</p>
+            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>FlickArr · Single Binary / Container</div>
+            <p>One ~28 MB Docker image (or 11 MB static Linux binary) with embedded React 19 UI and pure-Go SQLite WAL. Starts in under a second at ~3 MB idle RAM.</p>
             <ul>
-              <li>Movies, TV, Request Portal, and List Sync in one UI</li>
-              <li>5 built-in explainable presets (AV1, HEVC, DV, Remux, Anime)</li>
-              <li>Native FlickLedger catalog discovery — zero API keys needed</li>
-              <li>Real-time SSE event stream for grabs, scans, and queues</li>
+              <li>Movies, TV, Anime Shelves, Subtitles &amp; Requests in one UI</li>
+              <li>6 editable presets (incl. Direct Play 1080p) + GB/MB size caps</li>
+              <li>Built-in OpenSubtitles/SubDL hunter &amp; ad/credit/HI scrubber</li>
+              <li>1-click Radarr/Sonarr migration, Auto-Detect &amp; in-app rollback</li>
             </ul>
           </div>
           <div class="solo-box">
-            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>Legacy *arr Stack · 4–5 Containers</div>
-            <p>Separate Radarr, Sonarr, Overseerr/Jellyseerr, and Bazarr stacks that eat 1.5–3 GB RAM and require linking API keys across every app.</p>
+            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>Legacy *arr Stack · 4–6 Containers</div>
+            <p>Separate Radarr, Sonarr (often two instances for Anime), Overseerr/Jellyseerr, and Bazarr stacks that eat 1.5–3 GB RAM and require linking API keys across every app.</p>
             <ul>
               <li>Duplicated root folders, download clients, and indexer setups</li>
+              <li>Separate Bazarr path-mapping and subtitle provider sync headaches</li>
               <li>Manual TRaSH custom-format JSON copy-pasting per instance</li>
-              <li>Requires separate discovery/request app on top of managers</li>
-              <li>Heavier .NET + Node runtimes across multiple databases</li>
+              <li>Heavier .NET + Node + Python runtimes across multiple databases</li>
             </ul>
           </div>
         </div>
         <div class="proof-strip">
-          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Single 28.2 MB Image</span>
-          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>~6.5 MB Idle RAM</span>
-          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Zero External DB</span>
+          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>11 MB Static Binary</span>
+          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>~3 MB Idle RAM</span>
+          <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Built-In Subtitles</span>
           <span><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>MIT Open Source</span>
         </div>
         <div class="stat" aria-label="Verified benchmarks">
-          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>Docker Image</small><b>28.2 MB</b></div>
-          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4"/></svg>Idle Memory</small><b>6.5 MB</b></div>
+          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>Binary / Docker</small><b>11 / 28 MB</b></div>
+          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4"/></svg>Idle Memory</small><b>~3 MB</b></div>
           <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Quality Presets</small><b>6 Built-In</b></div>
-          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>External DBs</small><b>0 Required</b></div>
+          <div><small><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg>Open Lists</small><b>26 Global</b></div>
         </div>
       </section>
 
       <section id="quickstart">
         <h2>Deploy in 30 seconds</h2>
-        <p class="lead">Pull the multi-arch container from GitHub Container Registry and open <code>http://localhost:8686</code>.</p>
+        <p class="lead">Run the multi-arch container from GHCR or drop the standalone static Linux binary onto any server — then open <code>http://localhost:8686</code>. See the <a href="/docs/#install">full operator guide</a> for systemd &amp; reverse proxy setup.</p>
         <div class="solo-grid">
           <div class="solo-box">
-            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>docker-compose.yml</div>
+            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Docker Compose (amd64 + arm64)</div>
             <div class="code-wrap">
               <button class="copy-b" type="button" data-copy="composeCode"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
               <pre id="composeCode">services:
@@ -452,24 +471,26 @@
             </div>
           </div>
           <div class="solo-box">
-            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>One-Line Docker Run</div>
+            <div class="sh"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Native Linux Binary (1-Click In-App Updates)</div>
             <div class="code-wrap">
               <button class="copy-b" type="button" data-copy="runCode"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
-              <pre id="runCode">docker run -d --name flickarr \
-  -p 8686:8686 \
-  -v $(pwd)/config:/config \
-  -v $(pwd)/media:/media \
-  ghcr.io/akeness/flickarr:latest</pre>
+              <pre id="runCode">mkdir -p /opt/flickarr/bin /opt/flickarr/data
+curl -fsSL https://github.com/akeness/flickarr/releases/latest/download/flickarr-linux-amd64 \
+  -o /opt/flickarr/bin/flickarr
+chmod 755 /opt/flickarr/bin/flickarr
+FLICKARR_DATA_DIR=/opt/flickarr/data /opt/flickarr/bin/flickarr</pre>
             </div>
-            <p class="sm muted" style="margin-top:12px;"><strong>Legal notice:</strong> FlickArr is strictly a self-hosted media library organizer, metadata tracker, and automation client. It ships zero content sources or trackers.</p>
+            <p class="sm muted" style="margin-top:12px;"><strong>Legal notice:</strong> FlickArr is strictly a self-hosted media organizer, metadata tracker, subtitle manager, and automation client. It ships zero content sources or trackers.</p>
           </div>
         </div>
 
         <ul class="emp-list" aria-label="Core REST and SSE endpoints">
-          <li><div class="el"><span class="en">01</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/></svg>GET /api/events</b><span>Real-time Server-Sent Events (SSE) stream pushing library updates, grabs, scans, and requests.</span></div></div><span class="tag acc">SSE</span></li>
-          <li><div class="el"><span class="en">02</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>GET /api/discover?list=trending-movies</b><span>Zero-config live discovery powered by FlickLedger Open Lists (plus optional TMDB fallback).</span></div></div><span class="tag">REST</span></li>
-          <li><div class="el"><span class="en">03</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>POST /api/parse-test</b><span>Parse any release string and return its explainable point breakdown against any quality profile.</span></div></div><span class="tag ok">ENGINE</span></li>
-          <li><div class="el"><span class="en">04</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>GET /api/releases/search &amp; POST /api/releases/grab</b><span>Query Torznab/Prowlarr indexers, auto-score every candidate, and push directly to qBittorrent or SABnzbd.</span></div></div><span class="tag">AUTOMATION</span></li>
+          <li><div class="el"><span class="en">01</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/></svg>GET /api/events</b><span>Real-time Server-Sent Events (SSE) stream pushing library updates, grabs, scans, subtitles, and requests.</span></div></div><span class="tag acc">SSE</span></li>
+          <li><div class="el"><span class="en">02</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>GET /api/discover &amp; GET /api/smart-search?q=</b><span>26 live FlickLedger Open Lists, faceted Country/Genre/Rating filters, and 250ms live search across Library + Catalog.</span></div></div><span class="tag">CATALOG</span></li>
+          <li><div class="el"><span class="en">03</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 12h4M14 12h4M6 16h8"/></svg>POST /api/subtitles/search &amp; /api/subtitles/clean-library</b><span>Hash-first OpenSubtitles/SubDL hunting, sidecar downloads, and automatic ad/credit/URL/HI scrubbing.</span></div></div><span class="tag ok">SUBTITLES</span></li>
+          <li><div class="el"><span class="en">04</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>POST /api/parse-test &amp; GET /api/releases/search</b><span>Score any Torznab/Prowlarr release against editable Quality Profiles, GB/MB size limits, and Global Release Rules.</span></div></div><span class="tag">SCORER</span></li>
+          <li><div class="el"><span class="en">05</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>POST /api/migrate/arr &amp; POST /api/system/detect</b><span>1-click read-only migration from Radarr/Sonarr plus local/Docker/LAN auto-detection of sibling media apps.</span></div></div><span class="tag">MIGRATE</span></li>
+          <li><div class="el"><span class="en">06</span><div><b><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/></svg>GET /api/system/updates &amp; POST /api/system/backup</b><span>SHA-256 verified GitHub Release upgrades, instant rollback, and online SQLite <code>VACUUM INTO</code> snapshots.</span></div></div><span class="tag acc">OPS</span></li>
         </ul>
       </section>
 
@@ -490,8 +511,10 @@
     <div class="w">
       <div class="frow">
         <span>© 2026 FlickArr · flickarr.com · MIT License</span>
+        <a href="/docs/">Docs</a>
         <a href="https://demo.flickarr.com/" target="_blank" rel="noopener">Live Demo</a>
         <a href="https://github.com/akeness/flickarr" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/akeness/flickarr/releases" target="_blank" rel="noopener">Releases</a>
         <a href="https://github.com/akeness/flickarr/pkgs/container/flickarr" target="_blank" rel="noopener">GHCR</a>
         <a href="https://markgagalac.com/" target="_blank" rel="noopener">Mark Gagalac</a>
         <a href="https://flickledger.com/" target="_blank" rel="noopener">FlickLedger</a>
@@ -564,6 +587,7 @@
       } catch (e) {}
 
       var PROFILES = {
+        'direct-play': { min: 450, res: { '1080p': 900, '720p': 400, '2160p': -200, '480p': -300 }, src: { 'WEB-DL': 600, BluRay: 550, WEBRip: 350, HDTV: 150, REMUX: -600, CAM: -2000 }, codec: { H264: 450, HEVC: 120, AV1: -250 }, hdr: -250, atmos: -150, dual: 0 },
         balanced: { min: 400, res: { '1080p': 800, '2160p': 350, '720p': 250, '480p': -300 }, src: { 'WEB-DL': 500, BluRay: 550, REMUX: 300, WEBRip: 300, HDTV: 150, CAM: -2000 }, codec: { HEVC: 160, AV1: 140, H264: 120 }, hdr: 80, atmos: 100, dual: 0 },
         compact: { min: 350, res: { '1080p': 850, '720p': 400, '2160p': 200, '480p': -200 }, src: { 'WEB-DL': 450, BluRay: 500, WEBRip: 350, REMUX: -400, HDTV: 150, CAM: -2000 }, codec: { AV1: 450, HEVC: 400, H264: 50 }, hdr: 60, atmos: 40, dual: 0 },
         '4k-dv': { min: 700, res: { '2160p': 1200, '1080p': 300, '720p': -400, '480p': -800 }, src: { BluRay: 650, 'WEB-DL': 600, REMUX: 500, WEBRip: 200, HDTV: -200, CAM: -2000 }, codec: { HEVC: 250, AV1: 220, H264: 40 }, hdr: 350, atmos: 250, dual: 0 },

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
-  Activity, Bookmark, Check, Compass, Download, ExternalLink, Film, HardDrive,
-  Inbox, Layers, LayoutDashboard, ListVideo, Moon, Plus, Radio, RefreshCw, Search,
+  Activity, AlertTriangle, Bookmark, Check, Compass, Download, ExternalLink, Film, HardDrive,
+  Inbox, Layers, LayoutDashboard, ListVideo, Moon, Plus, Radio, RefreshCw, Search, Shield,
   Sliders, Sparkles, Subtitles, Sun, Trash2, X, Zap,
 } from 'lucide-react';
 import { apiFetch, fmtBytes, subscribeEvents, timeAgo } from './api.js';
@@ -131,6 +131,27 @@ export default function App() {
   const [addModal, setAddModal] = useState(null); // { mode: 'add'|'request', item, shelfSlug, qualityProfile, maxSizeGb }
   const [releaseModal, setReleaseModal] = useState(null);
   const [subModal, setSubModal] = useState(null); // { item, lang, loading, results, providersReady, notes }
+  const [confirmModal, setConfirmModal] = useState(null);
+  const confirmResolverRef = useRef(null);
+
+  const askConfirm = useCallback((opts) => new Promise((resolve) => {
+    confirmResolverRef.current = resolve;
+    setConfirmModal({
+      title: opts.title || 'Confirm action',
+      message: opts.message || '',
+      detail: opts.detail || '',
+      confirmText: opts.confirmText || 'Confirm',
+      cancelText: opts.cancelText || 'Cancel',
+      tone: opts.tone || 'danger', // 'danger' | 'warn' | 'accent'
+    });
+  }), []);
+
+  const resolveConfirm = useCallback((accepted) => {
+    const res = confirmResolverRef.current;
+    confirmResolverRef.current = null;
+    setConfirmModal(null);
+    if (res) res(accepted);
+  }, []);
 
   const flash = useCallback((msg) => {
     setToast(msg);
@@ -176,6 +197,10 @@ export default function App() {
         e.preventDefault();
         setCmdOpen((v) => !v);
       } else if (e.key === 'Escape') {
+        if (confirmResolverRef.current) {
+          resolveConfirm(false);
+          return;
+        }
         setCmdOpen(false);
         setAddModal(null);
         setReleaseModal(null);
@@ -184,7 +209,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [resolveConfirm]);
 
   useEffect(() => {
     if (cmdOpen) setTimeout(() => cmdInputRef.current?.focus(), 40);
@@ -877,8 +902,15 @@ export default function App() {
                     <span>{filteredLib.length} TITLES</span>
                     {filteredLib.length > 0 && (
                       <button className="btn bad xs" type="button" onClick={async () => {
-                        const label = libShelf === 'all' ? 'ALL library items' : `all items in "${libShelf}"`;
-                        if (!window.confirm(`Remove ${label} from FlickArr DB? (Video files on disk are NOT deleted.)`)) return;
+                        const label = libShelf === 'all' ? 'all library items' : `all items in "${libShelf}"`;
+                        const ok = await askConfirm({
+                          tone: 'danger',
+                          title: libShelf === 'all' ? 'Clear Entire Library DB?' : `Clear "${libShelf}" Shelf?`,
+                          message: `Remove ${label} (${filteredLib.length} titles) from FlickArr's database?`,
+                          detail: 'Safe: Video files on disk, Settings, Quality Profiles, and Shelves are NOT deleted.',
+                          confirmText: libShelf === 'all' ? 'Clear All Titles' : `Clear ${libShelf}`,
+                        });
+                        if (!ok) return;
                         setBusy(`Clearing ${label}...`);
                         try {
                           const d = await apiFetch('/api/library/clear', { method: 'POST', body: JSON.stringify({ shelf: libShelf }) });
@@ -1134,6 +1166,7 @@ export default function App() {
               reloadAll={reloadAll}
               flash={flash}
               setBusy={setBusy}
+              askConfirm={askConfirm}
             />
           )}
         </div>
@@ -1401,8 +1434,51 @@ export default function App() {
         </div>
       )}
 
+      {/* MODERN CONFIRMATION DIALOG (replaces native browser confirm) */}
+      {confirmModal && (
+        <div className="modal-bg" style={{ zIndex: 85 }} onClick={() => resolveConfirm(false)}>
+          <div className="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="cfmTitle" onClick={(e) => e.stopPropagation()}>
+            <div className="confirm-body">
+              <div className="confirm-head">
+                <div className={`confirm-ic ${confirmModal.tone}`}>
+                  {confirmModal.tone === 'danger' ? <Trash2 size={19} /> : confirmModal.tone === 'warn' ? <AlertTriangle size={19} /> : <Zap size={19} />}
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <h3 id="cfmTitle" className="confirm-title">{confirmModal.title}</h3>
+                  <p className="confirm-msg">{confirmModal.message}</p>
+                </div>
+                <button className="toast-x" type="button" aria-label="Close" onClick={() => resolveConfirm(false)}><X size={15} /></button>
+              </div>
+              {confirmModal.detail && (
+                <div className="confirm-safe">
+                  <Shield size={14} style={{ flex: 'none', marginTop: 1, color: 'var(--ok)' }} />
+                  <span>{confirmModal.detail}</span>
+                </div>
+              )}
+            </div>
+            <div className="confirm-foot">
+              <button className="btn o" type="button" onClick={() => resolveConfirm(false)}>{confirmModal.cancelText}</button>
+              <button
+                className={`btn ${confirmModal.tone === 'danger' ? 'bad solid' : confirmModal.tone === 'warn' ? 'warn solid' : 'acc'}`}
+                type="button"
+                autoFocus
+                onClick={() => resolveConfirm(true)}
+              >
+                {confirmModal.confirmText}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {busy && <div className="busy-pill" role="status"><span className="busy-dot" />{busy}</div>}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && (
+        <div className="toast" role="status">
+          <Check size={15} style={{ color: 'var(--acc)', flex: 'none' }} />
+          <span>{toast}</span>
+          <button className="toast-x" type="button" aria-label="Dismiss" onClick={() => setToast('')}><X size={14} /></button>
+        </div>
+      )}
     </>
   );
 }
