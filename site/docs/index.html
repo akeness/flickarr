@@ -4,17 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Documentation — FlickArr Unified Media Automation Engine</title>
-  <meta name="description" content="Complete operator guide for FlickArr v0.4.0: Docker &amp; native Linux installation, Radarr/Sonarr migration, Shelves, Quality Profiles, Jellyfin Direct Play, Subtitles &amp; Ad Cleaner, Release Rules, Auto-Detect, Updates, Rollback, Clear Library, and REST/SSE API.">
+  <meta name="description" content="Complete FlickArr v0.4.0 operator guide: Docker &amp; Linux install, Radarr/Sonarr migration, Shelves, Subtitles, Admin/Family Auth, R2/S3 Storage &amp; REST API.">
   <link rel="canonical" href="https://flickarr.com/docs/">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="article">
   <meta property="og:site_name" content="FlickArr">
-  <meta property="og:title" content="FlickArr Documentation — Complete Operator Guide">
-  <meta property="og:description" content="Install, configure, migrate from Radarr/Sonarr, separate Anime/Pixar/K-Drama with Shelves, clean subtitles automatically, tune file size caps, and manage updates &amp; rollbacks.">
+  <meta property="og:title" content="FlickArr v0.4.0 Documentation — Complete Operator Guide">
+  <meta property="og:description" content="Install FlickArr, migrate from Radarr/Sonarr, organize Shelves, configure Admin &amp; Family Accounts, connect Cloudflare R2/B2/S3/WebDAV/SFTP storage, and clean subtitles.">
   <meta property="og:url" content="https://flickarr.com/docs/">
+  <meta property="og:image" content="https://flickarr.com/og.png?v=040">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FlickArr v0.4.0 Documentation — Complete Operator Guide">
+  <meta name="twitter:description" content="Install, migrate from Radarr/Sonarr, configure Auth &amp; Family Accounts, connect R2/B2/S3/WebDAV storage, and automate ad-free subtitles.">
+  <meta name="twitter:image" content="https://flickarr.com/og.png?v=040">
   <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <script>(()=>{try{const t=localStorage.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch{}})()</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"FlickArr v0.4.0 Complete Operator Guide","url":"https://flickarr.com/docs/","image":"https://flickarr.com/og.png?v=040","dateModified":"2026-12-08","author":{"@type":"Person","@id":"https://markgagalac.com/#person","name":"Mark Gagalac","url":"https://markgagalac.com/"},"about":{"@type":"SoftwareApplication","name":"FlickArr","softwareVersion":"0.4.0","url":"https://flickarr.com/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FlickArr","item":"https://flickarr.com/"},{"@type":"ListItem","position":2,"name":"Documentation","item":"https://flickarr.com/docs/"}]}</script>
   <style>
     :root{--bg:#f4f3ef;--bg2:#ebe9e3;--fg:#111214;--mut:#5c5f66;--line:#d9d6ce;--card:#fbfaf8;--acc:#1d4fd8;--acc2:#e6ecfb;--ok:#0a7d3e;--okb:#e7f6ee;--bad:#c42b1c;--badb:#fdecea;--warn:#9a6700;--warnb:#fff6dc;--grid:rgba(17,18,20,.05);--dot:transparent;--r:4px;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;color-scheme:light}
     [data-theme=dark]{--bg:#0b0c0e;--bg2:#141619;--fg:#ecedef;--mut:#8f949c;--line:#24272c;--card:#101215;--acc:#8fb0ff;--acc2:#141d33;--ok:#3ecf7a;--okb:#0e2a1a;--bad:#ff6b5e;--badb:#331513;--warn:#f0c04a;--warnb:#2e260f;--grid:rgba(255,255,255,.035);--dot:rgba(255,255,255,.07);color-scheme:dark}
@@ -122,8 +135,10 @@
         <a href="#requests"><span>07</span> Media Requests</a>
         <a href="#subtitles"><span>08</span> Subtitles &amp; Cleaner</a>
         <a href="#integrations"><span>09</span> Integrations &amp; Detect</a>
-        <a href="#updates"><span>10</span> Updates, Rollback &amp; Reset</a>
-        <a href="#api"><span>11</span> REST &amp; SSE API</a>
+        <a href="#security"><span>10</span> Auth &amp; Family Accounts</a>
+        <a href="#storage"><span>11</span> Storage &amp; .strm Offload</a>
+        <a href="#updates"><span>12</span> Updates, Rollback &amp; Reset</a>
+        <a href="#api"><span>13</span> REST &amp; SSE API</a>
       </aside>
 
       <article class="doc-body">
@@ -316,7 +331,31 @@ chmod 755 /opt/flickarr/bin/flickarr
           <div class="note"><strong>Modern Operator UX (v0.4.0):</strong> Custom frosted-glass confirmation modals (zero legacy browser popups), floating dismissible toasts, custom select dropdowns, LastPass/1Password/Bitwarden autofill suppression on URL &amp; API key fields, and live top-edge progress bars on every network operation.</div>
         </section>
 
-        <!-- 10 UPDATES, ROLLBACK & RESET -->
+        <!-- 10 AUTH & FAMILY ACCOUNTS -->
+        <section id="security">
+          <h2>Built-In Admin Login, Family Accounts &amp; SSO (v0.4.0)</h2>
+          <p>FlickArr ships with native zero-dependency authentication (Go 1.24 stdlib <code>crypto/pbkdf2</code> SHA-256 + 30-day <code>HttpOnly</code> sessions) under <strong>Settings → Security &amp; Accounts</strong> (<code>/settings/security</code>):</p>
+          <ul>
+            <li><strong>First-Run Admin Login:</strong> Fresh installs seed <code>admin</code> / <code>flickarr</code> with a prominent change-password banner until you update it.</li>
+            <li><strong>Family / Request-Only Accounts:</strong> Create <code>member</code> users for family and friends — they can browse Discover &amp; submit media requests without seeing Settings, Download Clients, or Indexer keys. Toggle per-user <strong>Auto-Approve</strong> to send trusted members' requests straight to your Library Shelves.</li>
+            <li><strong>Rotatable <code>X-Api-Key</code>:</strong> Generate or rotate an API key for automation scripts, Homepage widgets, or external webhooks.</li>
+            <li><strong>Optional Proxy / Cloudflare Access SSO:</strong> Enable trusted-header SSO (e.g., <code>Cf-Access-Authenticated-User-Email</code> or <code>Remote-User</code>) when sitting behind Cloudflare Access or Authelia.</li>
+            <li><strong>Disable Auth for Local / Demo Mode:</strong> Set environment variable <code>FLICKARR_DISABLE_AUTH=true</code> (used on <code>demo.flickarr.com</code>) when running on an isolated LAN or public sandbox.</li>
+          </ul>
+        </section>
+
+        <!-- 11 STORAGE TARGETS & .STRM OFFLOAD -->
+        <section id="storage">
+          <h2>First-Class Storage Targets &amp; .strm Offload (v0.4.0)</h2>
+          <p>Manage local disks and cloud object storage directly inside <strong>Settings → Storage Targets</strong> (<code>/settings/storage</code>) without writing manual rclone scripts:</p>
+          <ul>
+            <li><strong>Guided Provider Wizard:</strong> Built-in pure-Go AWS SigV4 driver supporting <strong>Cloudflare R2</strong> (with deep-linked API token guide, live bucket picker, and 1-click bucket creation), <strong>Backblaze B2</strong>, <strong>Wasabi / MinIO / AWS S3</strong>, <strong>WebDAV</strong> (<code>PROPFIND</code>/<code>PUT</code>), <strong>SFTP</strong> (SSH probe), and <strong>Local Disk</strong> visual folder browsing with live <code>statfs</code> GB capacity bars.</li>
+            <li><strong>Auto-Detect Mounts &amp; Import <code>rclone.conf</code>:</strong> Automatically discovers mounted Linux filesystems from <code>/proc/mounts</code> and imports existing S3/R2/WebDAV/SFTP remotes straight from your local <code>rclone.conf</code>.</li>
+            <li><strong>Streaming <code>.strm</code> Offload with Live SSE Progress:</strong> Offload finished media to cloud buckets and write lightweight Jellyfin/Emby/Plex <code>.strm</code> pointers with real-time determinate <code>done/total</code> %, speed, and ETA bars.</li>
+          </ul>
+        </section>
+
+        <!-- 12 UPDATES, ROLLBACK & RESET -->
         <section id="updates">
           <h2>In-App Updates, Rollback, Snapshots &amp; Start Fresh</h2>
           <p>Open <strong>Settings → System</strong> (<code>/settings/system</code>) to manage versions, database backups, and clean library resets directly from the UI:</p>
@@ -327,7 +366,7 @@ chmod 755 /opt/flickarr/bin/flickarr
             <li><strong>SQLite Snapshots:</strong> Click <strong>Snapshot Now</strong> at any time or download any automatic pre-upgrade <code>.db</code> backup straight from your browser.</li>
             <li><strong>Start Fresh · Clear Shelf or Clear Library (DB Only):</strong> Want to re-import from scratch after tweaking Shelves? Click <strong>Clear Shelf</strong> in the Library toolbar or <strong>Clear Library (DB Only)</strong> in <strong>Settings → System</strong>. Your video files on disk are <em>never</em> deleted — only FlickArr's tracked database entries are reset.</li>
           </ul>
-          <div class="note warn"><strong>Reverse Proxy Security Note:</strong> If you expose a personal FlickArr instance to the internet, protect it behind Cloudflare Access, Authelia, Tailscale, or Caddy Basic Auth — especially when running alongside passwordless localhost Radarr/Sonarr/SABnzbd instances.</div>
+          <div class="note"><strong>Internet Exposure Tip:</strong> FlickArr v0.4.0 includes built-in PBKDF2 Admin &amp; Family Login out of the box (see <a href="#security">Chapter 10</a>). Always change the default password on first run and serve over HTTPS via Caddy, Nginx, or Cloudflare Tunnel.</div>
         </section>
 
         <!-- 11 API REFERENCE -->
@@ -353,6 +392,8 @@ chmod 755 /opt/flickarr/bin/flickarr
                   <tr><td><code>/api/subtitles/clean</code> &amp; <code>/api/subtitles/clean-library</code></td><td>POST</td><td>Strip promo ads, credits, URLs &amp; optional HI tags in sandbox or across all root folders.</td></tr>
                   <tr><td><code>/api/system/detect</code></td><td>POST</td><td>Scan localhost, Docker host/DNS, and LAN UDP for sibling media services.</td></tr>
                   <tr><td><code>/api/migrate/arr</code></td><td>POST</td><td>Read-only dry-run preview or full library import from Radarr v3 / Sonarr v3.</td></tr>
+                  <tr><td><code>/api/auth/*</code> &amp; <code>/api/users/*</code></td><td>GET/POST/DELETE</td><td>PBKDF2 session login/logout, password updates, Family Member management, and API key rotation.</td></tr>
+                  <tr><td><code>/api/storage/*</code> &amp; <code>/api/storage/offload</code></td><td>GET/POST/DELETE</td><td>Configure R2/B2/S3/WebDAV/SFTP/Local targets, pick/create R2 buckets, import <code>rclone.conf</code>, and run <code>.strm</code> offloads.</td></tr>
                   <tr><td><code>/api/system/updates</code> &amp; <code>/api/system/update</code></td><td>GET / POST</td><td>Check GitHub Releases, perform SHA-256 verified update/downgrade, or trigger rollback.</td></tr>
                   <tr><td><code>/api/system/backup</code></td><td>POST</td><td>Create an online SQLite <code>VACUUM INTO</code> backup snapshot.</td></tr>
                 </tbody>

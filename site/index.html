@@ -4,19 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>FlickArr — Unified Movies, TV, Anime, Subtitles &amp; Requests Engine</title>
-  <meta name="description" content="Open-source 4-in-1 replacement for Radarr, Sonarr, Overseerr &amp; Bazarr in a single ~11 MB Go binary (~3 MB RAM) with Shelves, Direct Play presets, Subtitle Cleaner, and 26 FlickLedger lists.">
+  <meta name="description" content="Open-source 4-in-1 replacement for Radarr, Sonarr, Overseerr &amp; Bazarr in one ~11 MB Go binary (~3 MB RAM) with Auth, R2/S3 storage, Shelves &amp; subtitles.">
   <link rel="canonical" href="https://flickarr.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FlickArr">
-  <meta property="og:title" content="FlickArr — Unified Movies, TV, Anime, Subtitles &amp; Requests Engine">
-  <meta property="og:description" content="One ~28 MB Docker container (or ~11 MB static Go binary, ~3 MB idle RAM) uniting Movies, TV, Anime Shelves, Built-In Subtitles &amp; Ad Cleaner, Requests, and 26 global FlickLedger lists.">
+  <meta property="og:title" content="FlickArr — Unified Movies, TV, Anime, Subtitles &amp; Cloud Storage Engine">
+  <meta property="og:description" content="Single ~11 MB Go binary (~3 MB idle RAM) uniting Radarr, Sonarr, Overseerr &amp; Bazarr with Admin/Family Login, Cloudflare R2/S3/WebDAV/SFTP offload, Shelves, and 26 FlickLedger lists.">
   <meta property="og:url" content="https://flickarr.com/">
+  <meta property="og:image" content="https://flickarr.com/og.png?v=040">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="FlickArr v0.4.0 — Open-source single-binary media automation engine">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FlickArr — Unified Movies, TV, Anime, Subtitles &amp; Cloud Storage Engine">
+  <meta name="twitter:description" content="One ~11 MB Go binary (~3 MB idle RAM) replacing Radarr, Sonarr, Overseerr &amp; Bazarr with Built-In Auth, R2/S3/WebDAV storage, Shelves, and ad-free subtitles.">
+  <meta name="twitter:image" content="https://flickarr.com/og.png?v=040">
   <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <script>(()=>{try{const t=localStorage.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch{}})()</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FlickArr","applicationCategory":"MultimediaApplication","operatingSystem":"Linux, Docker, macOS, Windows","softwareVersion":"0.4.0","license":"https://opensource.org/licenses/MIT","url":"https://flickarr.com/","codeRepository":"https://github.com/akeness/flickarr","description":"Open-source, single-binary Movies, TV, Anime & Subtitles automation engine (Radarr + Sonarr + Overseerr + Bazarr replacement) with priority Shelves, Direct Play presets, ad-scrubbing subtitle hunter, 1-click migration, and in-app updates.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","@id":"https://markgagalac.com/#person","name":"Mark Gagalac","url":"https://markgagalac.com/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FlickArr","applicationCategory":"MultimediaApplication","operatingSystem":"Linux, Docker, macOS, Windows","softwareVersion":"0.4.0","dateModified":"2026-12-08","license":"https://opensource.org/licenses/MIT","url":"https://flickarr.com/","image":"https://flickarr.com/og.png?v=040","codeRepository":"https://github.com/akeness/flickarr","description":"Open-source, single-binary Movies, TV, Anime, Subtitles & Requests automation engine (Radarr + Sonarr + Overseerr + Bazarr replacement) with Built-In Admin & Family Login, Cloudflare R2/B2/S3/WebDAV/SFTP Storage Targets, priority Shelves, Direct Play presets, ad-scrubbing subtitles, and 1-click migration.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","@id":"https://markgagalac.com/#person","name":"Mark Gagalac","url":"https://markgagalac.com/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"FlickArr","url":"https://flickarr.com/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does FlickArr replace?","acceptedAnswer":{"@type":"Answer","text":"FlickArr collapses Radarr, Sonarr, Overseerr, and Bazarr into a single ~11 MB Go binary (~28 MB Docker image, ~3 MB idle RAM) with SQLite WAL, Shelves, Direct Play presets, ad-free subtitle hunting, built-in Admin & Family Login, and cloud storage offload."}},{"@type":"Question","name":"Can I migrate from existing Radarr and Sonarr instances without touching my media files?","acceptedAnswer":{"@type":"Answer","text":"Yes. FlickArr includes a 1-click read-only migration wizard for Radarr v3 and Sonarr v3 with dry-run preview. It never modifies or deletes your video files on disk."}},{"@type":"Question","name":"Does FlickArr support Cloudflare R2, Backblaze B2, S3, WebDAV, or SFTP storage?","acceptedAnswer":{"@type":"Answer","text":"Yes. As of v0.4.0, FlickArr includes a pure-Go guided Storage Target wizard supporting Cloudflare R2 (with live bucket picker & creator), Backblaze B2, Wasabi/MinIO/AWS S3, WebDAV, SFTP, Local Disk browsing, rclone.conf auto-import, and streaming .strm offload."}},{"@type":"Question","name":"Does FlickArr have built-in authentication and family accounts?","acceptedAnswer":{"@type":"Answer","text":"Yes. FlickArr v0.4.0 ships with PBKDF2-SHA256 Admin login, 30-day HttpOnly sessions, Family/Request-Only Member accounts with per-user auto-approve, rotatable X-Api-Key headers, optional Cloudflare Access SSO header trust, and FLICKARR_DISABLE_AUTH=true for local/demo setups."}}]}</script>
   <style>
     :root{--bg:#f4f3ef;--bg2:#ebe9e3;--fg:#111214;--mut:#5c5f66;--line:#d9d6ce;--card:#fbfaf8;--acc:#1d4fd8;--acc2:#e6ecfb;--ok:#0a7d3e;--okb:#e7f6ee;--bad:#c42b1c;--badb:#fdecea;--warn:#9a6700;--warnb:#fff6dc;--grid:rgba(17,18,20,.05);--dot:transparent;--r:4px;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;color-scheme:light}
     [data-theme=dark]{--bg:#0b0c0e;--bg2:#141619;--fg:#ecedef;--mut:#8f949c;--line:#24272c;--card:#101215;--acc:#8fb0ff;--acc2:#141d33;--ok:#3ecf7a;--okb:#0e2a1a;--bad:#ff6b5e;--badb:#331513;--warn:#f0c04a;--warnb:#2e260f;--grid:rgba(255,255,255,.035);--dot:rgba(255,255,255,.07);color-scheme:dark}
@@ -262,7 +275,9 @@
             <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Runtime</dt>
             <dd>Go 1.24 + embedded React 19 UI · ~3 MiB idle RAM · SSE live progress</dd>
             <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>Storage</dt>
-            <dd>Pure-Go SQLite (WAL) · atomic hardlink organizer · online <code>VACUUM INTO</code> snapshots</dd>
+            <dd>SQLite WAL + Cloudflare R2 / B2 / S3 / WebDAV / SFTP / Local &amp; <code>.strm</code> offload</dd>
+            <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Security</dt>
+            <dd>Built-in PBKDF2 Admin &amp; Family Login · rotatable <code>X-Api-Key</code> · Proxy/CF Access SSO</dd>
             <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg>Catalog</dt>
             <dd>26 live <a href="https://flickledger.com/">FlickLedger</a> Open Lists + 250ms Live Search (zero API keys)</dd>
             <dt><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Bridges</dt>
@@ -345,8 +360,23 @@
           </a>
           <a class="item" href="/docs/#requests">
             <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg><b>Requests &amp; Real-Time Progress</b></div>
-            <p>Built-in family request inbox approves straight into matching Shelves, with Server-Sent Events, top-edge progress bars, and clean autofill-free operator inputs.</p>
-            <div class="tags"><span class="tag acc">Requests</span><span class="tag">SSE Push</span><span class="tag">Live Progress</span></div>
+            <p>Built-in family request inbox approves straight into matching Shelves, with determinate SSE <code>done/total</code> % + live ETA bars on imports, clears, and batch subtitle cleans.</p>
+            <div class="tags"><span class="tag acc">Requests</span><span class="tag">SSE + ETA</span><span class="tag">Live Progress</span></div>
+          </a>
+          <a class="item" href="/docs/#security">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><b>Admin Login &amp; Family Accounts</b></div>
+            <p>Built-in PBKDF2-SHA256 login with 30-day <code>HttpOnly</code> sessions, Request-Only Family Member roles with per-user <code>autoApprove</code>, rotatable <code>X-Api-Key</code>, and Cloudflare Access SSO.</p>
+            <div class="tags"><span class="tag ok">v0.4.0</span><span class="tag acc">Family Roles</span><span class="tag">CF Access SSO</span></div>
+          </a>
+          <a class="item" href="/docs/#storage">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><b>Cloud Storage &amp; .strm Offload</b></div>
+            <p>Guided wizard for Cloudflare R2 (live bucket picker &amp; creator), Backblaze B2, Wasabi/MinIO/S3, WebDAV, SFTP, Local Disk browser, <code>rclone.conf</code> import, and streaming <code>.strm</code> offload.</p>
+            <div class="tags"><span class="tag ok">v0.4.0</span><span class="tag acc">R2 / B2 / S3</span><span class="tag">.strm Offload</span></div>
+          </a>
+          <a class="item" href="/docs/#api">
+            <div class="th"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><b>Clean JSON REST &amp; SSE API</b></div>
+            <p>Every capability — library, shelves, auth, storage offload, subtitle scrubbing, and SHA-256 updates — is exposed over a documented, API-key-protected REST + SSE interface.</p>
+            <div class="tags"><span class="tag">REST JSON</span><span class="tag">X-Api-Key</span><span class="tag">Zero Broker</span></div>
           </a>
         </div>
       </section>

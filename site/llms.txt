@@ -1,0 +1,21 @@
+# FlickArr (v0.4.0)
+
+> Open-source, single-binary replacement for Radarr, Sonarr, Overseerr, and Bazarr built in Go 1.24 + SQLite WAL + React 19 (~11 MB static binary, ~28 MB Docker image, ~3 MB idle RAM).
+
+## Key Links
+- Homepage: https://flickarr.com/
+- Operator Documentation: https://flickarr.com/docs/
+- Live Demo (Read-Only / Auth Disabled): https://demo.flickarr.com/
+- GitHub Repository (MIT License): https://github.com/akeness/flickarr
+- Docker Image: ghcr.io/akeness/flickarr:latest
+- Companion Catalog: https://flickledger.com/
+- Author: Mark Gagalac (https://markgagalac.com/)
+
+## Core Capabilities (v0.4.0)
+- Unified Movies, TV Shows & Anime Library with priority-ordered Shelves (Anime, Pixar/Animated, Korean Cinema, K-Drama, 4K, Movies, TV).
+- 6 Editable Quality Profiles including Jellyfin Direct Play 1080p (H.264) with Min/Max Movie GB, Episode MB, and Season Pack size caps.
+- Built-In Subtitles & Ad/Credit Cleaner (Bazarr replacement): 64-bit OpenSubtitles moviehash + SubDL, 16 languages, Forced toggle, promo/URL/HI scrubber, batch library clean.
+- Built-In Admin Login & Family Accounts (v0.4.0): PBKDF2-SHA256 30-day HttpOnly sessions, Member (Request-Only) accounts with per-user autoApprove, rotatable X-Api-Key, optional Cloudflare Access / reverse-proxy SSO header trust, and FLICKARR_DISABLE_AUTH=true.
+- First-Class Storage Targets & .strm Offload (v0.4.0): Pure-Go AWS SigV4 S3 driver (Cloudflare R2 guided setup with live bucket picker/creator, Backblaze B2, Wasabi/MinIO/AWS S3), WebDAV, SFTP, Local Disk visual browser with statfs GB bars, Linux /proc/mounts & rclone.conf auto-import, and streaming .strm offload with live SSE progress.
+- Real-Time Determinate SSE Progress Bars with exact done/total, %, and live ETA across Radarr/Sonarr migrations, Clear Library/Shelf, Batch Subtitle Cleaning, and List Sync.
+- 1-Click Read-Only Radarr v3 & Sonarr v3 Migration, Local Service Auto-Detection (Jellyfin, Plex, Emby, qBittorrent, SABnzbd, Prowlarr, Jackett), and SHA-256 Verified In-App Updates & Rollback.
